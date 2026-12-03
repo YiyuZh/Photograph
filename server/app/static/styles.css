@@ -102,6 +102,22 @@ textarea {
   line-height: 1;
 }
 
+.icp-footer {
+  padding: 1.15rem 1rem 1.75rem;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.icp-footer a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.icp-footer a:hover {
+  color: var(--primary);
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: 284px minmax(0, 1fr);
@@ -1746,6 +1762,84 @@ tbody tr + tr td {
   gap: 1rem;
 }
 
+.checks-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.check-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  background: rgba(239, 244, 255, 0.72);
+}
+
+.check-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.check-copy strong {
+  font-size: 0.95rem;
+}
+
+.check-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.25rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.check-state.is-ok {
+  background: rgba(28, 143, 99, 0.14);
+  color: var(--success);
+}
+
+.check-state.is-warn {
+  background: rgba(200, 120, 27, 0.14);
+  color: var(--warning);
+}
+
+.check-state.is-missing {
+  background: rgba(186, 26, 26, 0.12);
+  color: var(--danger);
+}
+
+.detail-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.detail-card {
+  padding: 1rem;
+  border-radius: 1rem;
+  background: rgba(239, 244, 255, 0.72);
+}
+
+.detail-card strong {
+  display: block;
+  margin-top: 0.3rem;
+}
+
 .prompt-preview {
   padding: 1.1rem 1.15rem;
   border-left: 4px solid var(--primary);
@@ -1762,6 +1856,11 @@ tbody tr + tr td {
 .upload-guidance {
   display: grid;
   gap: 0.9rem;
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .upload-stage {

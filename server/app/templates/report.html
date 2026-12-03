@@ -18,23 +18,58 @@
 </section>
 
 {% if report and report_payload %}
-<section class="panel">
-  <div class="section-header">
-    <div>
-      <h2 class="section-title">{{ report.title }}</h2>
-      <p class="section-subtitle">版本 V{{ report.version }}{% if report.is_current %} · 当前版本{% endif %}</p>
+<section class="grid grid-2">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{{ report.title }}</h2>
+        <p class="section-subtitle">版本 V{{ report.version }}{% if report.is_current %} · 当前版本{% endif %}</p>
+      </div>
+      <div class="actions">
+        <a class="button button-secondary" href="/reports/{{ report.id }}/download/markdown">导出 Markdown</a>
+        <a class="button button-secondary" href="/reports/{{ report.id }}/download/txt">导出 TXT</a>
+      </div>
     </div>
-    <div class="actions">
-      <a class="button button-secondary" href="/reports/{{ report.id }}/download/markdown">导出 Markdown</a>
-      <a class="button button-secondary" href="/reports/{{ report.id }}/download/txt">导出 TXT</a>
+    <div class="report-section">
+      <div class="callout">
+        <strong>总体结论</strong>
+        <p>{{ report_payload.summary }}</p>
+      </div>
     </div>
-  </div>
-  <div class="report-section">
-    <div class="callout">
-      <strong>总体结论</strong>
-      <p>{{ report_payload.summary }}</p>
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">报告来源</h2>
+        <p class="section-subtitle">明确这份报告到底是基于哪次回填结果生成的。</p>
+      </div>
     </div>
-  </div>
+    <div class="detail-grid">
+      <article class="detail-card">
+        <span class="stat-label">来源结果 ID</span>
+        <strong>#{{ report.result_id or "-" }}</strong>
+      </article>
+      <article class="detail-card">
+        <span class="stat-label">回填方式</span>
+        <strong>{{ report_source.source_type if report_source else "-" }}</strong>
+      </article>
+      <article class="detail-card">
+        <span class="stat-label">来源模型</span>
+        <strong>{{ report_source.source_model or "未标注" if report_source else "-" }}</strong>
+      </article>
+      <article class="detail-card">
+        <span class="stat-label">备注</span>
+        <strong>{{ report_source.source_note or "无" if report_source else "-" }}</strong>
+      </article>
+    </div>
+    {% if report_source and report_source.content_path %}
+    <div class="callout" style="margin-top: 1rem;">
+      <strong>原始结果文件</strong>
+      <p>{{ report_source.content_path }}</p>
+    </div>
+    {% endif %}
+  </article>
 </section>
 
 <section class="grid grid-2">
@@ -74,8 +109,9 @@
     <article class="history-item">
       <div>
         <strong>V{{ item.version }} {% if item.is_current %}· 当前{% endif %}</strong>
-        <p class="micro-copy">{{ item.summary or '没有摘要' }}</p>
+        <p class="micro-copy">{{ item.summary or "没有摘要" }}</p>
         <p class="micro-copy">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '-' }}</p>
+        <p class="micro-copy">来源结果：#{{ item.result_id or "-" }}</p>
       </div>
       {% if not item.is_current %}
       <form class="inline-form" method="post" action="/tasks/{{ task.id }}/report/{{ item.id }}/current">

@@ -4,7 +4,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -15,8 +15,8 @@ from app.models import Report, Task, User
 from app.routers.serializers import serialize_knowledge_item
 from app.services.auth_service import authenticate_user
 from app.services.knowledge_service import get_knowledge_item, list_knowledge_items
-from app.services.package_service import get_latest_package, upload_package
-from app.services.prompt_service import generate_prompt, get_current_prompt, list_prompts, set_current_prompt
+from app.services.package_service import get_latest_package, package_summary, precheck_package_upload, upload_package
+from app.services.prompt_service import build_prompt_generation_context, generate_prompt, get_current_prompt, list_prompts, set_current_prompt
 from app.services.report_service import generate_report, get_current_report, list_reports, set_current_report
 from app.services.result_service import get_current_result, list_results, save_result_text, save_result_upload, set_current_result
 from app.services.settings_service import list_settings, update_settings
@@ -40,6 +40,70 @@ def render(request: Request, template_name: str, context: dict, user: User | Non
     }
     base_context.update(context)
     return templates.TemplateResponse(request, template_name, base_context)
+
+
+def _package_error_context(exc: Exception) -> dict:
+    if isinstance(exc, HTTPException) and isinstance(exc.detail, dict):
+        detail = exc.detail
+        return {
+            "code": detail.get("code") or "PACKAGE_UPLOAD_FAILED",
+            "title": detail.get("title") or "分析包上传失败",
+            "message": detail.get("message") or "系统未能完成分析包导入。",
+            "issues": detail.get("issues") or [],
+            "hints": detail.get("hints") or [],
+            "meta": detail.get("meta") or {},
+        }
+    return {
+        "code": "PACKAGE_UPLOAD_FAILED",
+        "title": "分析包上传失败",
+        "message": "系统在处理分析包时遇到了未预期错误。",
+        "issues": [str(exc)],
+        "hints": ["请确认 ZIP 结构完整", "如果重复出现，请查看服务日志"],
+        "meta": {},
+    }
+
+
+def _new_task_context(
+    *,
+    task_type: str = "reference",
+    title: str = "",
+    description: str = "",
+    package_error: dict | None = None,
+) -> dict:
+    return {
+        "package_error": package_error,
+        "task_form": {
+            "task_type": task_type,
+            "title": title,
+            "description": description,
+        },
+    }
+
+
+def _task_detail_context(task: Task, db: Session, package_error: dict | None = None) -> dict:
+    package = get_latest_package(task)
+    package_snapshot = package_summary(package) if package else None
+    prompt = get_current_prompt(task)
+    result = get_current_result(task)
+    report = get_current_report(task)
+    return {
+        "task": task,
+        "package": package,
+        "package_snapshot": package_snapshot,
+        "package_error": package_error,
+        "prompt": prompt,
+        "result": result,
+        "report": report,
+        "segments": sorted(package.segments, key=lambda item: item.segment_index)[:12] if package else [],
+        "package_files": package.files[:20] if package else [],
+        "result_history": list_results(task),
+        "report_history": list_reports(task),
+        "prompt_history": list_prompts(task),
+    }
+
+
+def _render_task_detail(request: Request, task: Task, db: Session, user: User, package_error: dict | None = None):
+    return render(request, "task_detail.html", _task_detail_context(task, db, package_error=package_error), user)
 
 
 @router.get("/login")
@@ -124,7 +188,7 @@ def tasks_page(
 def new_task_page(request: Request, user: User | None = Depends(get_optional_user)):
     if not user:
         return redirect_login()
-    return render(request, "task_new.html", {"error": None}, user)
+    return render(request, "task_new.html", _new_task_context(), user)
 
 
 @router.post("/tasks/new")
@@ -139,12 +203,23 @@ def new_task_submit(
 ):
     if not user:
         return redirect_login()
+    form_context = _new_task_context(task_type=task_type, title=title, description=description or "")
+    if package_file and package_file.filename:
+        try:
+            precheck_package_upload(package_file)
+        except Exception as exc:  # noqa: BLE001
+            return render(request, "task_new.html", _new_task_context(**form_context["task_form"], package_error=_package_error_context(exc)), user)
+
     task = create_task(db, user.id, task_type, title, description or None)
     if package_file and package_file.filename:
         try:
             upload_package(db, task, package_file)
         except Exception as exc:  # noqa: BLE001
-            return render(request, "task_new.html", {"error": str(exc)}, user)
+            package_error = _package_error_context(exc)
+            package_error["message"] = f'{package_error["message"]} 任务本身已经创建成功，你可以在当前详情页继续重新上传分析包。'
+            package_error["hints"] = ["当前任务已创建，但分析包还没有导入成功。"] + package_error["hints"]
+            package_error["meta"] = {**package_error["meta"], "task_already_created": True}
+            return _render_task_detail(request, task, db, user, package_error=package_error)
     return RedirectResponse(f"/tasks/{task.id}", status_code=303)
 
 
@@ -155,27 +230,7 @@ def task_detail_page(task_id: int, request: Request, db: Session = Depends(get_d
     task = get_task(db, task_id, user.id)
     if not task:
         return RedirectResponse("/tasks", status_code=303)
-    package = get_latest_package(task)
-    prompt = get_current_prompt(task)
-    result = get_current_result(task)
-    report = get_current_report(task)
-    return render(
-        request,
-        "task_detail.html",
-        {
-            "task": task,
-            "package": package,
-            "prompt": prompt,
-            "result": result,
-            "report": report,
-            "segments": sorted(package.segments, key=lambda item: item.segment_index)[:12] if package else [],
-            "package_files": package.files[:20] if package else [],
-            "result_history": list_results(task),
-            "report_history": list_reports(task),
-            "prompt_history": list_prompts(task),
-        },
-        user,
-    )
+    return _render_task_detail(request, task, db, user)
 
 
 @router.post("/tasks/{task_id}/edit")
@@ -200,6 +255,7 @@ def task_edit_submit(
 @router.post("/tasks/{task_id}/package")
 def task_package_submit(
     task_id: int,
+    request: Request,
     package_file: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_user),
@@ -209,7 +265,10 @@ def task_package_submit(
     task = get_task(db, task_id, user.id)
     if not task:
         return RedirectResponse("/tasks", status_code=303)
-    upload_package(db, task, package_file)
+    try:
+        upload_package(db, task, package_file)
+    except Exception as exc:  # noqa: BLE001
+        return _render_task_detail(request, task, db, user, package_error=_package_error_context(exc))
     return RedirectResponse(f"/tasks/{task.id}", status_code=303)
 
 
@@ -231,7 +290,17 @@ def prompt_page(task_id: int, request: Request, db: Session = Depends(get_db), u
     if not task:
         return RedirectResponse("/tasks", status_code=303)
     prompt = get_current_prompt(task)
-    return render(request, "prompt.html", {"task": task, "prompt": prompt, "prompt_history": list_prompts(task)}, user)
+    return render(
+        request,
+        "prompt.html",
+        {
+            "task": task,
+            "prompt": prompt,
+            "prompt_history": list_prompts(task),
+            "prompt_context": build_prompt_generation_context(db, task),
+        },
+        user,
+    )
 
 
 @router.post("/tasks/{task_id}/prompt/generate")
@@ -327,7 +396,13 @@ def report_page(task_id: int, request: Request, db: Session = Depends(get_db), u
     return render(
         request,
         "report.html",
-        {"task": task, "report": report, "report_payload": report_payload, "report_history": list_reports(task)},
+        {
+            "task": task,
+            "report": report,
+            "report_payload": report_payload,
+            "report_history": list_reports(task),
+            "report_source": report.result if report else None,
+        },
         user,
     )
 

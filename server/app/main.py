@@ -83,6 +83,7 @@ async def value_error_handler(_: Request, exc: ValueError):
 app.include_router(api_auth.router)
 app.include_router(api_tasks.router)
 app.include_router(api_package.router)
+app.include_router(api_package.precheck_router)
 app.include_router(api_prompt.router)
 app.include_router(api_result.router)
 app.include_router(api_report.router)

@@ -6,11 +6,17 @@ from sqlalchemy.orm import Session
 from app.deps import get_db, require_user
 from app.models import User
 from app.routers.serializers import serialize_package, serialize_package_file, serialize_segment
-from app.services.package_service import get_latest_package, upload_package
+from app.services.package_service import get_latest_package, precheck_package_upload, upload_package
 from app.services.task_service import get_task
 
 
 router = APIRouter(prefix="/api/tasks/{task_id}", tags=["packages"])
+precheck_router = APIRouter(prefix="/api/packages", tags=["packages"])
+
+
+@precheck_router.post("/precheck")
+def precheck_package_api(package_file: UploadFile = File(...), user: User = Depends(require_user)):
+    return {"success": True, "message": "prechecked", "data": precheck_package_upload(package_file)}
 
 
 @router.post("/package")

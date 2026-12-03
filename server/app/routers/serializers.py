@@ -79,6 +79,8 @@ def serialize_prompt(item: Prompt) -> dict:
         "is_current": item.is_current,
         "created_at": item.created_at,
         "template_name": item.template.name if item.template else None,
+        "template_key": item.template.template_key if item.template else None,
+        "template_description": item.template.description if item.template else None,
     }
 
 
@@ -109,6 +111,10 @@ def serialize_report(item: Report) -> dict:
         "txt_path": item.txt_path,
         "markdown_url": f"{settings.app_base_url}/reports/{item.id}/download/markdown",
         "txt_url": f"{settings.app_base_url}/reports/{item.id}/download/txt",
+        "result_id": item.result_id,
+        "result_source_type": item.result.source_type if item.result else None,
+        "result_source_model": item.result.source_model if item.result else None,
+        "result_source_note": item.result.source_note if item.result else None,
     }
 
 
