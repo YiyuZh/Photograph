@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import issues_list %}
+{% block title %}{{ "编辑条目" if item else "新建条目" }}{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ "编辑条目" if item else "新建条目" }}</h1></div>
+<form class="print" method="post" action="{{ '/knowledge/%d/edit'|format(item.id) if item else '/knowledge/new' }}">
+  {{ issues_list(error, []) }}
+  {% if task_id %}<input type="hidden" name="task_id" value="{{ task_id }}">{% endif %}
+  <div class="field">
+    <label for="title">标题</label>
+    <input class="input" id="title" name="title" value="{{ form.title }}" maxlength="200" required>
+  </div>
+  <div class="grid-2">
+    <div class="field">
+      <label for="category">分类</label>
+      <select class="select" id="category" name="category">
+        {% for category in categories %}<option{% if form.category == category %} selected{% endif %}>{{ category }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="tags">标签</label>
+      <input class="input" id="tags" name="tags" value="{{ form.tags }}" placeholder="用顿号、逗号或空格分隔">
+    </div>
+  </div>
+  <div class="field">
+    <span class="field-label">适用于</span>
+    <div class="checks">
+      {% for key, label in type_labels.items() %}
+      <label class="check"><input type="checkbox" name="applies_to" value="{{ key }}"{% if key in form.applies_to %} checked{% endif %}>{{ label }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="field">
+    <label for="body_md">内容</label>
+    <textarea class="textarea" id="body_md" name="body_md" rows="16" required>{{ form.body_md }}</textarea>
+    <span class="hint">支持 Markdown。写进 Prompt 时只取前 600 字左右。</span>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn btn-quiet" href="{{ '/knowledge/%d'|format(item.id) if item else ('/tasks/%d/report'|format(task_id) if task_id else '/knowledge') }}">取消</a>
+  </div>
+</form>
+{% endblock %}

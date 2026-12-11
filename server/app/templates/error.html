@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block content %}
+<div class="empty">
+  <h2>{{ message }}</h2>
+  <p class="mono">HTTP {{ code }}</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn" href="javascript:history.back()">返回上一页</a>
+    <a class="btn btn-primary" href="/">回到工作台</a>
+  </div>
+</div>
+{% endblock %}

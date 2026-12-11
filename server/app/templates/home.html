@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, thumb, type_chip %}
+{% block title %}工作台{% endblock %}
+{% block content %}
+{% if total == 0 %}
+<div class="empty">
+  <h2>从一支视频开始</h2>
+  <p>在电脑上把视频拖到“启动本地预处理工具.bat”，得到分析包 ZIP；新建任务时导入它，然后按步骤生成 Prompt、回填模型的回答。</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-primary btn-lg" href="/tasks/new">{{ icon("plus") }}新建任务</a>
+    <a class="btn btn-lg" href="/settings#tokens">{{ icon("key") }}连接本地工具</a>
+  </div>
+  <ol class="howto">
+    <li><strong>本地生成分析包</strong><span>切镜头、挑代表帧、测色彩、导出联系表</span></li>
+    <li><strong>生成 Prompt</strong><span>复制正文，连同图片发给 ChatGPT 或 DeepSeek</span></li>
+    <li><strong>回填结果</strong><span>粘贴回答，自动整理成报告并能存入知识库</span></li>
+  </ol>
+</div>
+{% else %}
+<div class="page-head">
+  <h1>工作台</h1>
+</div>
+<nav class="statusbar" aria-label="按状态查看任务">
+  {% for key in ["new", "package", "prompt", "result"] if counts.get(key) %}
+  <a href="/tasks?status={{ key }}"><b>{{ counts[key] }}</b>{{ status_labels[key] }}</a>
+  {% endfor %}
+</nav>
+
+{% if active %}
+<div class="section-title"><h2>进行中</h2></div>
+<div class="rows">
+  {% for task in active %}
+  <div class="row-item">
+    {{ thumb(task) }}
+    <div class="row-main">
+      <div class="row-title"><a href="/tasks/{{ task.id }}">{{ task.title }}</a></div>
+      <div class="row-meta">{{ type_chip(task.task_type) }}<span class="status status-{{ task.status }}">{{ task.status_label }}</span><span>{{ task.updated_at|localtime }}</span></div>
+    </div>
+    <div class="row-side"><a class="btn btn-sm" href="{{ next_url(task) }}">{{ STATUS_ACTIONS[task.status] }}{{ icon("arrow", "icon-sm") }}</a></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if reports %}
+<div class="section-title"><h2>最近的报告</h2><a class="small" href="/tasks?status=result">全部报告</a></div>
+<div class="rows">
+  {% for task in reports %}
+  <a class="row-item" href="/tasks/{{ task.id }}/report">
+    {{ thumb(task) }}
+    <div class="row-main">
+      <div class="row-title">{{ task.title }}</div>
+      <div class="row-meta">{{ type_chip(task.task_type) }}{% for tag in task.tags[:4] %}<span class="chip">{{ tag }}</span>{% endfor %}<span>{{ task.updated_at|localtime }}</span></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

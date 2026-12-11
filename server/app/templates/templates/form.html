@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, issues_list %}
+{% block title %}{{ form.name or "新建模板" }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/templates">Prompt 模板</a></p>
+<div class="page-head">
+  <h1>{{ template.name if template else "新建模板" }}</h1>
+  {% if template %}
+  <form class="inline" method="post" action="/templates/{{ template.id }}/delete" data-confirm="删除这个模板？"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
+  {% endif %}
+</div>
+<div class="split">
+  <form class="print" method="post" action="{{ '/templates/%d'|format(template.id) if template else '/templates/new' }}">
+    {{ issues_list(error, []) }}
+    <div class="grid-2">
+      <div class="field">
+        <label for="name">名称</label>
+        <input class="input" id="name" name="name" value="{{ form.name }}" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="task_type">任务类型</label>
+        <select class="select" id="task_type" name="task_type">
+          {% for key, label in type_labels.items() %}<option value="{{ key }}"{% if form.task_type == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="description">简介</label>
+      <input class="input" id="description" name="description" value="{{ form.description }}">
+    </div>
+    <div class="field">
+      <label for="body">模板内容</label>
+      <textarea class="textarea code" id="body" name="body" rows="22" spellcheck="false" required>{{ form.body }}</textarea>
+      <span class="hint">Jinja2 语法，变量见右侧。末尾保留 <code>{{ "{{ output_format }}" }}</code>，回填时才能自动整理成报告。</span>
+    </div>
+    <div class="field">
+      <label for="follow_ups">推荐追问</label>
+      <textarea class="textarea" id="follow_ups" name="follow_ups" rows="4" placeholder="每行一条">{{ form.follow_ups }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" name="action" value="save">保存</button>
+      <button class="btn" type="submit" name="action" value="preview">用示例预览</button>
+      <a class="btn btn-quiet" href="/templates">取消</a>
+    </div>
+  </form>
+  <aside class="print">
+    <div class="print-head"><h2>可用变量</h2></div>
+    <dl class="vars">
+      {% for name, text in variables.items() %}<dt><code>{{ "{{ " ~ name ~ " }}" }}</code></dt><dd>{{ text }}</dd>{% endfor %}
+    </dl>
+  </aside>
+</div>
+{% if preview %}
+<section class="print" style="margin-top:22px" id="preview">
+  <div class="print-head"><h2>预览</h2><span class="muted small">用内置的示例分析包渲染</span></div>
+  <pre class="prompt-body">{{ preview }}</pre>
+</section>
+{% endif %}
+{% endblock %}

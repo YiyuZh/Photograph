@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% from "tasks/_report_macros.html" import render_value with context %}
+{% block title %}{{ task.title }} · 报告{% endblock %}
+
+{% block content %}
+{% include "tasks/_head.html" %}
+{% if not result %}
+<div class="empty"><h2>还没有回填结果</h2><p>把模型的回答粘贴回来，这里会整理成报告。</p><a class="btn btn-primary" href="/tasks/{{ task.id }}/result">去回填</a></div>
+{% else %}
+{% set sections = result.structured.get("sections", {}) %}
+<div class="spread" style="margin-bottom:16px">
+  <div class="row">
+    <a class="btn btn-primary" href="/tasks/{{ task.id }}/results/{{ result.id }}/report.md">{{ icon("download", "icon-sm") }}导出 Markdown</a>
+    <a class="btn" href="/tasks/{{ task.id }}/report/to-knowledge">{{ icon("book", "icon-sm") }}存入知识库</a>
+    <a class="btn btn-quiet" href="/tasks/{{ task.id }}/results/{{ result.id }}/raw.txt" target="_blank" rel="noopener">{{ icon("file", "icon-sm") }}原始回答</a>
+  </div>
+  <div class="row small muted">
+    <span>第 {{ result.version }} 版{% if result.source_model %} · {{ result.source_model }}{% endif %} · {{ result.created_at|localtime }}</span>
+    {% if not result.is_current %}
+    <form class="inline" method="post" action="/tasks/{{ task.id }}/results/{{ result.id }}/current"><button class="btn btn-sm" type="submit">报告改用这一版</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if result.parse_method == "raw" %}
+<div class="notice notice-warn" style="margin-bottom:14px">{{ icon("info") }}<div>回答里没有识别出固定的标题或 JSON，下面直接显示原文。</div></div>
+{% endif %}
+{% if result.detected_type and result.detected_type != task.task_type %}
+<div class="notice notice-warn" style="margin-bottom:14px">{{ icon("info") }}<div>这份回答的结构更像“{{ type_labels[result.detected_type] }}”，和任务类型不一致，可以检查是否用错了 Prompt。</div></div>
+{% endif %}
+{% if result.note %}<p class="muted">备注：{{ result.note }}</p>{% endif %}
+
+<article class="print report">
+  {% set shown = namespace(count=0) %}
+  {% for spec in specs if spec.key in sections %}
+  {% set shown.count = shown.count + 1 %}
+  <section class="report-section" id="{{ spec.key }}">
+    <h2>{{ spec.title }}</h2>
+    {{ render_value(spec, sections[spec.key]) }}
+  </section>
+  {% endfor %}
+  {% if shown.count == 0 %}
+  <section class="report-section"><div class="prose">{{ result.structured.get("markdown", result.raw_text)|markdown }}</div></section>
+  {% endif %}
+</article>
+
+{% if task.current_prompt and task.current_prompt.follow_ups %}
+<section class="print" style="margin-top:18px">
+  <div class="print-head"><h2>继续追问</h2></div>
+  <ul class="followups">
+    {% for item in task.current_prompt.follow_ups %}
+    <li><span>{{ item }}</span><button class="btn btn-sm btn-quiet" type="button" data-copy="{{ item }}" title="复制这条追问">{{ icon("copy", "icon-sm") }}<span class="visually-hidden" data-label>复制</span></button></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

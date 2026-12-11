@@ -1,134 +1,81 @@
 {% extends "base.html" %}
-{% block title %}设置 - 智摄{% endblock %}
+{% from "_macros.html" import icon %}
+{% block title %}设置{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
 {% block content %}
-<section class="page-header">
-  <div>
-    <span class="eyebrow">Configuration Workspace</span>
-    <h1>系统设置</h1>
-    <p>把首版真正会维护的内容集中到同一页：存储、上传限制、默认模板、保留周期和站点访问地址。</p>
-  </div>
-</section>
-
-<form method="post" action="/settings" class="settings-layout">
-  <div class="settings-stack">
-    <section class="panel">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">系统配置</h2>
-          <p class="section-subtitle">更偏运行层的设置放这里，尽量保持少而稳定。</p>
-        </div>
-      </div>
-      <div class="settings-grid">
-        {% for item in settings_items %}
-        {% if item.setting_key in ['storage_root', 'max_package_upload_mb', 'history_keep_days', 'public_base_url', 'timezone'] %}
-        <label class="setting-card">
-          <span>{{ item.setting_key }}</span>
-          <small>{{ item.description or '暂无说明。' }}</small>
-          <input type="text" name="setting__{{ item.setting_key }}" value="{{ item.setting_value }}" />
-        </label>
+<div class="page-head"><h1>设置</h1></div>
+<div class="stack">
+  <section class="print" id="tokens">
+    <div class="print-head"><h2>本地工具连接</h2></div>
+    {% if new_token %}
+    <div class="token-once">
+      <strong>令牌“{{ new_token_name }}”已生成，只显示这一次</strong>
+      <span class="small">在本地电脑的智摄项目文件夹里运行下面的命令，之后本地工具生成分析包时可以直接上传：</span>
+      <code id="login-cmd">uv run --package zhishe-preprocessor zhishe login {{ server_url }} --token {{ new_token }}</code>
+      <div class="row"><button class="btn btn-sm btn-primary" type="button" data-copy="#login-cmd">{{ icon("copy", "icon-sm") }}<span data-label>复制命令</span></button><button class="btn btn-sm" type="button" data-copy="{{ new_token }}">{{ icon("key", "icon-sm") }}<span data-label>只复制令牌</span></button></div>
+    </div>
+    {% endif %}
+    {% if tokens %}
+    <ul class="versions" style="margin-bottom:14px">
+      {% for token in tokens %}
+      <li>
+        <span><strong>{{ token.name }}</strong> <span class="mono muted small">{{ token.prefix }}…</span><br>
+          <span class="muted small">创建于 {{ token.created_at|localtime }}{% if token.last_used_at %} · 最近使用 {{ token.last_used_at|localtime }}{% endif %}{% if token.revoked_at %} · 已撤销{% endif %}</span></span>
+        {% if not token.revoked_at %}
+        <form class="inline" method="post" action="/settings/tokens/{{ token.id }}/revoke" data-confirm="撤销后使用这个令牌的电脑将无法上传，确定吗？"><button class="btn btn-sm btn-danger" type="submit">撤销</button></form>
         {% endif %}
-        {% endfor %}
-      </div>
-      <div class="divider-space"></div>
-      <div class="toggle-preview">
-        <div>
-          <strong>轻量优先模式</strong>
-          <p class="micro-copy">当前首版默认围绕 2 核 2 GB 服务器约束运行，不引入重型后台组件。</p>
-        </div>
-        <span class="toggle-switch" aria-hidden="true"></span>
-      </div>
-    </section>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <form class="row" method="post" action="/settings/tokens">
+      <input class="input" name="name" placeholder="这台电脑的名字，例如 书房台式机" maxlength="64" style="flex:1 1 220px;width:auto">
+      <button class="btn btn-primary" type="submit">{{ icon("key", "icon-sm") }}生成令牌</button>
+    </form>
+  </section>
 
-    <section class="panel">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">分析模板</h2>
-          <p class="section-subtitle">默认 Prompt 模板绑定在这里维护，减少到处改配置。</p>
+  <section class="print">
+    <div class="print-head"><h2>偏好</h2></div>
+    <form method="post" action="/settings/preferences">
+      <div class="field">
+        <span class="field-label">新建任务时默认的类型</span>
+        <div class="checks">
+          {% for key, label in type_labels.items() %}
+          <label class="check"><input type="radio" name="default_task_type" value="{{ key }}"{% if prefs.default_task_type == key %} checked{% endif %}>{{ label }}</label>
+          {% endfor %}
         </div>
       </div>
-      <div class="settings-grid">
-        {% for item in settings_items %}
-        {% if item.setting_key in ['default_prompt_template_reference', 'default_prompt_template_improve'] %}
-        <label class="setting-card">
-          <span>{{ item.setting_key }}</span>
-          <small>{{ item.description or '暂无说明。' }}</small>
-          <input type="text" name="setting__{{ item.setting_key }}" value="{{ item.setting_value }}" />
-        </label>
-        {% endif %}
-        {% endfor %}
+      <div class="field">
+        <label class="check"><input type="checkbox" name="knowledge_in_prompt" value="true"{% if prefs.knowledge_in_prompt %} checked{% endif %}>生成 Prompt 时引用知识库</label>
       </div>
-    </section>
+      <button class="btn" type="submit">保存偏好</button>
+    </form>
+  </section>
 
-    <button class="button" type="submit" style="justify-self: end;">
-      <span class="material-symbols-outlined">save</span>
-      <span>应用修改</span>
-    </button>
-  </div>
+  <section class="print">
+    <div class="print-head"><h2>修改密码</h2></div>
+    <form method="post" action="/settings/password">
+      {% if password_error %}<div class="notice notice-error" role="alert" style="margin-bottom:14px">{{ icon("alert") }}<div>{{ password_error }}</div></div>{% endif %}
+      <div class="field"><label for="current">当前密码</label><input class="input" id="current" name="current" type="password" autocomplete="current-password" required></div>
+      <div class="grid-2">
+        <div class="field"><label for="new">新密码</label><input class="input" id="new" name="new" type="password" autocomplete="new-password" minlength="10" required></div>
+        <div class="field"><label for="confirm">再输一次</label><input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="10" required></div>
+      </div>
+      <button class="btn" type="submit">修改密码</button>
+    </form>
+  </section>
 
-  <aside class="settings-stack">
-    <section class="panel">
-      <div class="user-meta" style="margin-bottom: 1.1rem;">
-        <span class="user-avatar">{{ (current_user.display_name or current_user.username or 'Z')[:2] }}</span>
-        <div class="user-copy">
-          <strong>{{ current_user.display_name or current_user.username }}</strong>
-          <span>@{{ current_user.username }}</span>
-        </div>
-      </div>
-      <div class="info-list">
-        <div class="info-item">
-          <dt>角色</dt>
-          <dd>Super Administrator</dd>
-        </div>
-        <div class="info-item">
-          <dt>登录保护</dt>
-          <dd>单用户会话</dd>
-        </div>
-        <div class="info-item">
-          <dt>适用环境</dt>
-          <dd>轻量云服务器</dd>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel panel-muted">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">安全姿态</h2>
-          <p class="section-subtitle">这些是首版当前明确依赖的保护点。</p>
-        </div>
-      </div>
-      <ul class="secure-list">
-        <li><span>登录保护已启用</span><strong>Enabled</strong></li>
-        <li><span>ZIP 路径穿越防护</span><strong>Enabled</strong></li>
-        <li><span>上传大小限制</span><strong>Enabled</strong></li>
-        <li><span>公网统一网关接入</span><strong>By Caddy</strong></li>
-      </ul>
-    </section>
-
-    <section class="panel">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">当前阈值感知</h2>
-          <p class="section-subtitle">这里只做轻量展示，不引入复杂监控系统。</p>
-        </div>
-      </div>
-      <div class="meter-list">
-        <div class="meter-item">
-          <div class="meter-head">
-            <span>上传包大小预算</span>
-            <strong>{{ (settings_items | selectattr('setting_key', 'equalto', 'max_package_upload_mb') | list | first).setting_value if settings_items else '150' }} MB</strong>
-          </div>
-          <div class="meter-track"><div class="meter-fill" style="width: 68%;"></div></div>
-        </div>
-        <div class="meter-item">
-          <div class="meter-head">
-            <span>历史保留周期</span>
-            <strong>{{ (settings_items | selectattr('setting_key', 'equalto', 'history_keep_days') | list | first).setting_value if settings_items else '365' }} 天</strong>
-          </div>
-          <div class="meter-track"><div class="meter-fill" style="width: 82%;"></div></div>
-        </div>
-      </div>
-    </section>
-  </aside>
-</form>
+  <section class="print">
+    <div class="print-head"><h2>数据</h2></div>
+    <div class="spread" style="margin-bottom:18px">
+      <span>下载全部任务、分析包、报告和知识库的备份。</span>
+      <a class="btn" href="/settings/backup.zip">{{ icon("download", "icon-sm") }}下载备份</a>
+    </div>
+    <form class="spread" method="post" action="/settings/cleanup" data-confirm="会永久删除这些任务及其文件，确定吗？">
+      <label class="row">删除超过<input class="input" name="days" type="number" min="1" value="180" style="width:90px">天没有更新的任务</label>
+      <button class="btn btn-danger" type="submit">{{ icon("trash", "icon-sm") }}清理</button>
+    </form>
+  </section>
+  <p class="muted small">智摄 {{ version }}</p>
+</div>
 {% endblock %}

@@ -1,7 +1,9 @@
 {
   "project_name": "智摄 / Photography",
+  "version": "2.0.0",
   "root_path": "D:/apps/Photography",
-  "current_stage": "mvp_online_docs_complete_preprocessor_quality_batch_two_complete_iterating",
+  "current_branch": "main",
+  "current_stage": "v2_refactor_deployed",
   "read_before_modify": [
     "任务记忆文档.md",
     "项目文件索引.md",
@@ -16,6 +18,30 @@
   ],
   "documents": [
     {
+      "path": "README.md",
+      "role": "项目总览与快速开始"
+    },
+    {
+      "path": "PRODUCT.md",
+      "role": "产品上下文、用户画像与文案原则"
+    },
+    {
+      "path": "DESIGN.md",
+      "role": "Web 视觉设计系统规范（看片台印样）"
+    },
+    {
+      "path": ".impeccable/design.json",
+      "role": "DESIGN.md 扩展 sidecar（schemaVersion 2）"
+    },
+    {
+      "path": "分析包契约说明_智摄.md",
+      "role": "zhishe-package/2 分析包契约规范"
+    },
+    {
+      "path": "本地预览与云服务器部署手册_智摄.md",
+      "role": "本地预览与生产部署运维手册"
+    },
+    {
       "path": "任务记忆文档.md",
       "role": "标准化项目基线与协作入口"
     },
@@ -29,161 +55,170 @@
     },
     {
       "path": "任务记录_智摄.md",
-      "role": "详细会话历史、错误、修复与验证记录"
-    },
-    {
-      "path": "智摄_prd_v_1.md",
-      "role": "总体 PRD"
-    },
-    {
-      "path": "云端轻服务架构设计文档_智摄.md",
-      "role": "云端轻服务架构设计"
-    },
-    {
-      "path": "数据库表结构草案_智摄.md",
-      "role": "数据库草案"
-    },
-    {
-      "path": "api接口清单_智摄.md",
-      "role": "API 范围说明"
-    },
-    {
-      "path": "本地预处理工具设计文档_智摄.md",
-      "role": "本地工具设计文档"
-    },
-    {
-      "path": "分析包契约说明_智摄.md",
-      "role": "本地工具与云端服务共享的分析包契约说明"
-    },
-    {
-      "path": "本地预览与云服务器部署手册_智摄.md",
-      "role": "部署与运维手册"
-    },
-    {
-      "path": "初期操作手册_智摄.md",
-      "role": "使用与维护手册"
-    },
-    {
-      "path": "短期升级方案_智摄.md",
-      "role": "当前短期升级主线"
+      "role": "详细会话历史、决策与验证记录"
     },
     {
       "path": "启动本地预处理工具.bat",
-      "role": "Windows 本机双击启动本地预处理工具"
+      "role": "Windows 拖拽/双击启动本地预处理工具"
+    },
+    {
+      "path": "智摄_prd_v_1.md",
+      "role": "首版总体 PRD（历史基线）"
+    },
+    {
+      "path": "初期操作手册_智摄.md",
+      "role": "首版使用手册（历史参考）"
     }
   ],
   "root_modules": {
-    "server": "FastAPI + Jinja2 云端轻服务",
-    "preprocessor": "本地预处理工具"
+    "contract": "本地与云端共用的分析包 Pydantic 契约（zhishe-contract）",
+    "preprocessor": "基于 PyAV / PySceneDetect / OpenCV / Typer 的本地预处理工具（zhishe-preprocessor）",
+    "server": "基于 FastAPI / Jinja2 / SQLAlchemy 2 / SQLite FTS5 的云端轻服务（zhishe-server）"
   },
-  "backend": {
-    "path": "server",
-    "entry_files": [
-      "server/app/main.py",
-      "server/app/config.py",
-      "server/app/db.py",
-      "server/app/deps.py"
-    ],
-    "routers": [
-      "server/app/routers/web.py",
-      "server/app/routers/api_auth.py",
-      "server/app/routers/api_tasks.py",
-      "server/app/routers/api_package.py",
-      "server/app/routers/api_prompt.py",
-      "server/app/routers/api_result.py",
-      "server/app/routers/api_report.py",
-      "server/app/routers/api_knowledge.py",
-      "server/app/routers/api_settings.py",
-      "server/app/routers/api_system.py"
-    ],
-    "services": [
-      "server/app/services/auth_service.py",
-      "server/app/services/task_service.py",
-      "server/app/services/package_service.py",
-      "server/app/services/prompt_service.py",
-      "server/app/services/result_service.py",
-      "server/app/services/report_service.py",
-      "server/app/services/knowledge_service.py",
-      "server/app/services/settings_service.py",
-      "server/app/services/seed_service.py"
-    ],
-    "templates": [
-      "server/app/templates/login.html",
-      "server/app/templates/dashboard.html",
-      "server/app/templates/tasks.html",
-      "server/app/templates/task_new.html",
-      "server/app/templates/task_detail.html",
-      "server/app/templates/prompt.html",
-      "server/app/templates/fillback.html",
-      "server/app/templates/report.html",
-      "server/app/templates/knowledge.html",
-      "server/app/templates/knowledge_detail.html",
-      "server/app/templates/settings.html",
-      "server/app/templates/base.html"
+  "contract": {
+    "path": "contract",
+    "package": "zhishe-contract",
+    "contract_version": "zhishe-package/2",
+    "source_files": [
+      "contract/src/zhishe_contract/__init__.py",
+      "contract/src/zhishe_contract/models.py",
+      "contract/src/zhishe_contract/io.py",
+      "contract/src/zhishe_contract/describe.py",
+      "contract/src/zhishe_contract/samples.py"
     ],
     "tests": [
-      "server/tests/test_app.py",
-      "server/tests/test_preprocessor.py"
-    ],
-    "sample_data": [
-      "server/sample_data/minimal_analysis_package.zip",
-      "server/sample_data/minimal_analysis_package/"
+      "contract/tests/test_contract.py"
     ]
   },
   "preprocessor": {
     "path": "preprocessor",
-    "entry_files": [
-      "preprocessor/launcher.py",
-      "preprocessor/app/main.py",
-      "preprocessor/app/config.py",
-      "preprocessor/app/pipeline.py"
+    "package": "zhishe-preprocessor",
+    "entry_script": "zhishe = zhishe_preprocessor.cli:app",
+    "source_files": [
+      "preprocessor/src/zhishe_preprocessor/__init__.py",
+      "preprocessor/src/zhishe_preprocessor/cli.py",
+      "preprocessor/src/zhishe_preprocessor/pipeline.py",
+      "preprocessor/src/zhishe_preprocessor/probe.py",
+      "preprocessor/src/zhishe_preprocessor/scenes.py",
+      "preprocessor/src/zhishe_preprocessor/frames.py",
+      "preprocessor/src/zhishe_preprocessor/contact_sheet.py",
+      "preprocessor/src/zhishe_preprocessor/transcript.py",
+      "preprocessor/src/zhishe_preprocessor/upload.py"
     ],
-    "services": [
-      "preprocessor/app/services/video_probe.py",
-      "preprocessor/app/services/planner.py",
-      "preprocessor/app/services/frame_extractor.py",
-      "preprocessor/app/services/scene_detector.py",
-      "preprocessor/app/services/keyframe_selector.py",
-      "preprocessor/app/services/contact_sheet.py",
-      "preprocessor/app/services/audio_exporter.py",
-      "preprocessor/app/services/contract_validator.py",
-      "preprocessor/app/services/manifest.py",
-      "preprocessor/app/services/package_builder.py",
-      "preprocessor/app/services/ffmpeg_runner.py"
-    ],
-    "presets": [
-      "preprocessor/presets/default.json",
-      "preprocessor/presets/reference.json",
-      "preprocessor/presets/improve.json"
+    "tests": [
+      "preprocessor/tests/conftest.py",
+      "preprocessor/tests/test_pipeline.py"
     ],
     "readme": "preprocessor/README.md"
   },
+  "backend": {
+    "path": "server",
+    "package": "zhishe-server",
+    "entry_files": [
+      "server/app/main.py",
+      "server/app/config.py",
+      "server/app/db.py",
+      "server/app/migrate.py",
+      "server/app/models.py",
+      "server/app/security.py",
+      "server/app/web.py"
+    ],
+    "routes": [
+      "server/app/routes/auth.py",
+      "server/app/routes/tasks.py",
+      "server/app/routes/library.py",
+      "server/app/routes/admin.py",
+      "server/app/routes/api.py"
+    ],
+    "services": [
+      "server/app/services/tasks.py",
+      "server/app/services/packages.py",
+      "server/app/services/prompts.py",
+      "server/app/services/results.py",
+      "server/app/services/reports.py",
+      "server/app/services/knowledge.py",
+      "server/app/services/search.py",
+      "server/app/services/settings.py",
+      "server/app/services/backup.py"
+    ],
+    "migrations": [
+      "server/alembic.ini",
+      "server/migrations/env.py",
+      "server/migrations/versions/0001_initial_schema.py"
+    ],
+    "templates": [
+      "server/app/templates/base.html",
+      "server/app/templates/_macros.html",
+      "server/app/templates/_sprite.html",
+      "server/app/templates/login.html",
+      "server/app/templates/error.html",
+      "server/app/templates/home.html",
+      "server/app/templates/settings.html",
+      "server/app/templates/tasks/list.html",
+      "server/app/templates/tasks/new.html",
+      "server/app/templates/tasks/edit.html",
+      "server/app/templates/tasks/_head.html",
+      "server/app/templates/tasks/package.html",
+      "server/app/templates/tasks/prompt.html",
+      "server/app/templates/tasks/result.html",
+      "server/app/templates/tasks/report.html",
+      "server/app/templates/tasks/_report_macros.html",
+      "server/app/templates/knowledge/list.html",
+      "server/app/templates/knowledge/item.html",
+      "server/app/templates/knowledge/form.html",
+      "server/app/templates/templates/list.html",
+      "server/app/templates/templates/view.html",
+      "server/app/templates/templates/form.html"
+    ],
+    "static": [
+      "server/app/static/app.css",
+      "server/app/static/app.js",
+      "server/app/static/favicon.svg",
+      "server/app/static/marks/circle.svg",
+      "server/app/static/marks/cross.svg",
+      "server/app/static/marks/tick.svg",
+      "server/app/static/marks/underline.svg"
+    ],
+    "builtin_content": [
+      "server/knowledge/README.md",
+      "server/prompts/reference_default.md",
+      "server/prompts/improve_default.md"
+    ],
+    "tests": [
+      "server/tests/conftest.py",
+      "server/tests/test_app.py"
+    ],
+    "readme": "server/README.md"
+  },
   "deployment": {
+    "workspace_pyproject": "pyproject.toml",
+    "lockfile": "uv.lock",
     "dockerfile": "server/Dockerfile",
     "compose": "server/docker-compose.yml",
-    "requirements": "server/requirements.txt",
-    "quickstart": "server/README.md",
-    "production_manual": "本地预览与云服务器部署手册_智摄.md",
-    "operation_manual": "初期操作手册_智摄.md"
+    "env_example": "server/.env.example",
+    "dockerignore": ".dockerignore",
+    "production_manual": "本地预览与云服务器部署手册_智摄.md"
   },
   "non_source_paths": [
     ".git/",
-    "server/logs/",
-    "server/tests_runtime/",
-    "__pycache__/"
+    ".venv/",
+    ".pytest_cache/",
+    "__pycache__/",
+    "server/data/",
+    "server/.env"
   ],
   "last_known_verification": {
-    "server_pytest": "passed_21",
-    "server_compileall": "passed",
-    "preprocessor_compileall": "passed",
-    "note": "最近已重新执行 server/tests 全量 pytest 与 server app + preprocessor compileall，均通过"
+    "pytest_total": "47 passed (contract 11, preprocessor 11, server 25)",
+    "compileall": "passed",
+    "impeccable_finish_review": "ship (all 8 fixes resolved)",
+    "impeccable_detect": "0 findings",
+    "note": "refactor/v2 合并 main 并准备推送部署"
   },
   "key_notes": [
-    "项目已存在详细历史文档 任务记录_智摄.md，后续应与标准记忆文档同步维护",
-    "修改前应先读记忆与索引，再进入 server 或 preprocessor 具体文件",
-    "tests_runtime 与 __pycache__ 主要是运行产物，不应当成核心源码入口",
-    "本地预处理工具当前已具备质量第二批增强、build_diagnostics.json 与本地契约自校验，后续升级应同步维护 分析包契约说明_智摄.md",
-    "当前短期第一优先级已切换为分析包契约样例化与跨端回归测试",
-    "Windows 本机可直接双击 启动本地预处理工具.bat 进入交互式启动器"
+    "契约由 contract/ 统一维护（zhishe-package/2），两端共用同一套 Pydantic 校验",
+    "本地预处理工具基于 PyAV，无需系统安装 ffmpeg/ffprobe，支持拖拽 .bat 与 API 令牌直传",
+    "服务端使用 SQLAlchemy 2 + Alembic 自动迁移 + SQLite FTS5 trigram 全文检索，数据持久化在 server/data/",
+    "Web UI 采用 Impeccable 看片台印样设计系统，规范见 PRODUCT.md、DESIGN.md 与 .impeccable/design.json",
+    "公网页面 base.html 底部统一挂接 ICP 备案号页脚（粤ICP备2026047626号）"
   ]
 }

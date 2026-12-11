@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Prompt 模板{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Prompt 模板</h1><p>每种任务用默认模板生成 Prompt，生成时也可以临时换一个。</p></div>
+  <a class="btn btn-primary" href="/templates/new">{{ icon("plus") }}新建模板</a>
+</div>
+{% for kind, items in groups %}
+<div class="section-title"><h2>{{ kind.label }}</h2></div>
+<div class="rows">
+  {% for template in items %}
+  <div class="row-item no-thumb">
+    <div class="row-main">
+      <div class="row-title"><a href="/templates/{{ template.id }}">{{ template.name }}</a>{% if template.key in defaults %}<span class="chip is-active">默认</span>{% endif %}</div>
+      {% if template.description %}<div class="row-excerpt">{{ template.description }}</div>{% endif %}
+      <div class="row-meta"><span>{{ "自定义" if template.editable else "内置" }}</span><span>更新于 {{ template.updated_at|localtime }}</span></div>
+    </div>
+    <div class="row-side">
+      <a class="btn btn-sm btn-quiet" href="/templates/new?copy={{ template.id }}">{{ icon("copy", "icon-sm") }}复制</a>
+      {% if template.key not in defaults %}
+      <form class="inline" method="post" action="/templates/{{ template.id }}/default"><button class="btn btn-sm" type="submit">设为默认</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="row-item no-thumb"><span class="muted">没有模板</span></div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

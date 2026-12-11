@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, issues_list %}
+{% block title %}{{ task.title }} · 回填{% endblock %}
+{% block content %}
+{% include "tasks/_head.html" %}
+<div class="split">
+  <form class="print" method="post" action="/tasks/{{ task.id }}/result" enctype="multipart/form-data">
+    {{ issues_list(error|default(None), []) }}
+    <div class="field">
+      <label for="raw_text">模型的回答</label>
+      <textarea class="textarea" id="raw_text" name="raw_text" rows="18" placeholder="把模型的完整回答粘贴到这里，包括最后的 JSON 代码块">{{ form.raw_text }}</textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="source_model">来自哪个模型</label>
+        <input class="input" id="source_model" name="source_model" value="{{ form.source_model }}" list="models" maxlength="64" placeholder="例如 ChatGPT">
+        <datalist id="models"><option value="ChatGPT"><option value="DeepSeek"><option value="Gemini"><option value="Claude"><option value="豆包"><option value="Kimi"><option value="通义千问"></datalist>
+      </div>
+      <div class="field">
+        <label for="file">或上传文件</label>
+        <input class="input" id="file" name="file" type="file" accept=".md,.txt,text/plain,text/markdown">
+      </div>
+    </div>
+    <div class="field">
+      <label for="note">备注</label>
+      <input class="input" id="note" name="note" value="{{ form.note }}" placeholder="例如：追问了两轮">
+    </div>
+    <div class="form-actions"><button class="btn btn-primary btn-lg" type="submit" data-busy="整理中…">保存并生成报告</button></div>
+  </form>
+
+  <aside class="stack">
+    {% if not task.current_prompt %}
+    <div class="notice notice-warn">{{ icon("info") }}<div>这个任务还没有生成 Prompt。<a href="/tasks/{{ task.id }}/prompt">去生成</a></div></div>
+    {% endif %}
+    {% if task.results %}
+    <section class="print">
+      <div class="print-head"><h2>已回填</h2></div>
+      <ul class="versions">
+        {% for item in task.results|reverse %}
+        <li>
+          <a href="/tasks/{{ task.id }}/report?v={{ item.id }}"><span class="v">v{{ item.version }}</span><span class="muted small">{{ item.source_model or "未注明" }} · {{ item.created_at|localtime("%m-%d %H:%M") }}</span></a>
+          {% if item.is_current %}<span class="mark-tick" title="报告使用这一版"></span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

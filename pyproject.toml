@@ -1,0 +1,25 @@
+[project]
+name = "zhishe"
+version = "2.0.0"
+description = "智摄：本地预处理 + 云端轻服务的视频分析工作流"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["contract", "preprocessor", "server"]
+
+[[tool.uv.index]]
+name = "tuna"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.pytest.ini_options]
+testpaths = ["contract/tests", "preprocessor/tests", "server/tests"]
+addopts = "-p no:cacheprovider --import-mode=importlib"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

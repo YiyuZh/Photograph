@@ -1,0 +1,17 @@
+.git
+.venv
+.claude
+.impeccable
+**/__pycache__
+**/.pytest_cache
+server/data
+server/.env
+server/tests
+contract/tests
+preprocessor/src
+preprocessor/tests
+*.zip
+*_分析包
+*.md
+!server/knowledge/**
+!server/prompts/**

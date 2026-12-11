@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, issues_list %}
+{% block title %}新建任务{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block content %}
+<div class="page-head"><h1>新建任务</h1></div>
+<form class="print" method="post" action="/tasks/new" enctype="multipart/form-data">
+  {{ issues_list(error, issues|default([])) }}
+  <div class="field">
+    <span class="field-label">任务类型</span>
+    <div class="checks">
+      {% for key, label in type_labels.items() %}
+      <label class="check"><input type="radio" name="task_type" value="{{ key }}"{% if form.task_type == key %} checked{% endif %}>{{ label }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="field">
+    <span class="field-label">分析包</span>
+    <label class="dropzone">
+      {{ icon("upload") }}
+      <strong>拖入分析包 ZIP，或点击选择</strong>
+      <span class="small muted">本地工具生成的 ZIP，最大 {{ request.app.state.settings.max_upload_mb }} MB；也可以稍后再导入</span>
+      <span class="file-name"></span>
+      <input type="file" name="file" accept=".zip,application/zip" data-max-bytes="{{ request.app.state.settings.max_upload_mb * 1048576 }}">
+    </label>
+  </div>
+  <div class="field">
+    <label for="title">标题</label>
+    <input class="input" id="title" name="title" value="{{ form.title }}" maxlength="200" placeholder="不填则使用分析包里的标题">
+  </div>
+  <div class="field">
+    <label for="description">说明</label>
+    <textarea class="textarea" id="description" name="description" rows="3" placeholder="想学什么、想改什么，会写进 Prompt">{{ form.description }}</textarea>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit" data-busy="正在导入…">创建任务</button>
+    <a class="btn btn-quiet" href="/tasks">取消</a>
+  </div>
+</form>
+{% endblock %}

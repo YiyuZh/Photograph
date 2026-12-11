@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, issues_list %}
+{% block title %}编辑任务{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block content %}
+<div class="page-head"><h1>编辑任务</h1></div>
+<form class="print" method="post" action="/tasks/{{ task.id }}/edit">
+  {{ issues_list(error, []) }}
+  <div class="field">
+    <label for="title">标题</label>
+    <input class="input" id="title" name="title" value="{{ task.title }}" maxlength="200" required>
+  </div>
+  <div class="field">
+    <label for="description">说明</label>
+    <textarea class="textarea" id="description" name="description" rows="3">{{ task.description }}</textarea>
+  </div>
+  <div class="field">
+    <label for="tags">标签</label>
+    <input class="input" id="tags" name="tags" value="{{ task.tags|join('、') }}" placeholder="用顿号、逗号或空格分隔">
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn btn-quiet" href="/tasks/{{ task.id }}">取消</a>
+  </div>
+</form>
+<form class="print" method="post" action="/tasks/{{ task.id }}/delete" style="margin-top:24px" data-confirm="删除后任务、分析包、Prompt 和报告都会被删除，确定吗？">
+  <div class="spread">
+    <div><h2>删除任务</h2><p class="muted small" style="margin:4px 0 0">连同分析包文件、所有 Prompt 和回填结果一起删除。</p></div>
+    <button class="btn btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除任务</button>
+  </div>
+</form>
+{% endblock %}

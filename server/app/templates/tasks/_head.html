@@ -1,0 +1,31 @@
+{% from "_macros.html" import icon, type_chip %}
+{% set prompt = task.current_prompt %}
+{% set result = task.current_result %}
+<header class="task-head">
+  <div class="spread">
+    <h1>{{ task.title }}</h1>
+    <div class="task-tools"><a class="btn btn-sm btn-quiet" href="/tasks/{{ task.id }}/edit">{{ icon("edit", "icon-sm") }}编辑</a></div>
+  </div>
+  <div class="task-meta">
+    {{ type_chip(task.task_type) }}
+    {% for tag in task.tags %}<a class="chip" href="/tasks?tag={{ tag|urlencode }}">#{{ tag }}</a>{% endfor %}
+    <span>更新于 {{ task.updated_at|localtime }}</span>
+  </div>
+  {% if task.description %}<p class="task-desc">{{ task.description }}</p>{% endif %}
+</header>
+{% set steps = [
+  ("package", "", "分析包", ("已导入 · " ~ task.package.data.segments|length ~ " 个镜头") if task.package else "待导入", task.package),
+  ("prompt", "/prompt", "Prompt", ("第 " ~ prompt.version ~ " 版") if prompt else ("待生成" if task.package else "先导入分析包"), prompt),
+  ("result", "/result", "回填", ("第 " ~ result.version ~ " 版") if result else "待回填", result),
+  ("report", "/report", "报告", ("已生成 · " ~ result.created_at|localtime("%m-%d %H:%M")) if result else "待生成", result),
+] %}
+<ol class="steps" aria-label="任务步骤">
+  {% for key, suffix, label, sub, done in steps %}
+  <li class="{{ 'is-current' if step == key }}{{ ' is-done' if done }}">
+    <a href="/tasks/{{ task.id }}{{ suffix }}"{% if step == key %} aria-current="step"{% endif %}>
+      <span class="step-label{{ ' mark-circle' if step == key }}"><span class="step-n">{{ loop.index }}</span>{{ label }}{% if done and step != key %}{{ icon("check", "icon-sm") }}{% endif %}</span>
+      <span class="step-sub">{{ sub }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>

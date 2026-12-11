@@ -1,0 +1,13 @@
+[project]
+name = "zhishe-contract"
+version = "2.0.0"
+description = "智摄分析包契约（本地工具与云端共用）"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zhishe_contract"]

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, frame %}
+{% block title %}{{ task.title }} · Prompt{% endblock %}
+{% block content %}
+{% include "tasks/_head.html" %}
+{% if not task.package %}
+<div class="empty"><h2>先导入分析包</h2><p>Prompt 由分析包里的镜头、色彩和字幕数据生成。</p><a class="btn btn-primary" href="/tasks/{{ task.id }}">{{ icon("upload") }}导入分析包</a></div>
+{% else %}
+<form method="post" action="/tasks/{{ task.id }}/prompt" style="margin-bottom:22px">
+  <div class="spread">
+    <label class="row" style="flex:1 1 320px">
+      <span class="field-label">模板</span>
+      <select class="select" name="template_key" style="max-width:360px">
+        {% for template in templates %}
+        <option value="{{ template.key }}"{% if (prompt and prompt.template_key == template.key) or (not prompt and template.key == default_key) %} selected{% endif %}>{{ template.name }}{{ "（自定义）" if template.editable }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="row">
+      <a class="btn btn-quiet btn-sm" href="/templates">管理模板</a>
+      <button class="btn{{ '' if prompt else ' btn-primary' }}" type="submit" data-busy="生成中…">{{ icon("refresh" if prompt else "file", "icon-sm") }}{{ "重新生成" if prompt else "生成 Prompt" }}</button>
+    </div>
+  </div>
+</form>
+
+{% if prompt %}
+{% set pkg = task.packages|selectattr("id", "equalto", prompt.package_id)|first|default(task.package) %}
+<div class="split">
+  <section class="print">
+    <div class="print-head">
+      <h2>第 {{ prompt.version }} 版 <span class="muted small" style="font-weight:400">{{ prompt.template_name }} · {{ prompt.created_at|localtime }}</span></h2>
+      <div class="row">
+        <a class="btn btn-sm btn-quiet" href="/tasks/{{ task.id }}/prompts/{{ prompt.id }}/prompt.md">{{ icon("download", "icon-sm") }}.md</a>
+        <button class="btn btn-primary" type="button" data-copy="#prompt-body">{{ icon("copy", "icon-sm") }}<span data-label>复制 Prompt</span></button>
+      </div>
+    </div>
+    <pre class="prompt-body" id="prompt-body">{{ prompt.body }}</pre>
+    {% if prompt.knowledge_ids %}<p class="muted small" style="margin:10px 0 0">已引用 {{ prompt.knowledge_ids|length }} 条知识库内容。</p>{% endif %}
+  </section>
+
+  <aside class="stack">
+    <section class="print">
+      <div class="print-head"><h2>随附图片</h2></div>
+      <div class="attach">
+        {% for name in prompt.attachments %}
+        {% set seg = pkg.data.segments|selectattr("primary.path", "equalto", name)|first|default(None) if pkg else None %}
+        {% if seg %}
+        <figure class="shot">{{ frame(pkg, seg.primary, seg) }}</figure>
+        {% elif pkg %}
+        <figure class="shot"><a class="frame" href="{{ file_url(pkg, name) }}" target="_blank" rel="noopener"><img src="{{ file_url(pkg, name) }}" alt="联系表" loading="lazy"><span class="edge"><span>联系表</span></span></a></figure>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <a class="btn" style="width:100%;margin-top:16px" href="/tasks/{{ task.id }}/prompts/{{ prompt.id }}/attachments.zip">{{ icon("download", "icon-sm") }}下载图片和 Prompt（ZIP）</a>
+    </section>
+
+    {% if prompt.follow_ups %}
+    <section class="print">
+      <div class="print-head"><h2>追问</h2></div>
+      <ul class="followups">
+        {% for item in prompt.follow_ups %}
+        <li><span>{{ item }}</span><button class="btn btn-sm btn-quiet" type="button" data-copy="{{ item }}" title="复制这条追问">{{ icon("copy", "icon-sm") }}<span class="visually-hidden" data-label>复制</span></button></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <a class="btn btn-primary btn-lg" style="width:100%" href="/tasks/{{ task.id }}/result">拿到回答后回填{{ icon("arrow", "icon-sm") }}</a>
+
+    {% if task.prompts|length > 1 %}
+    <section class="print">
+      <div class="print-head"><h2>历史版本</h2></div>
+      <ul class="versions">
+        {% for item in task.prompts|reverse %}
+        <li>
+          <span><span class="v">v{{ item.version }}</span><span class="muted small">{{ item.template_name }} · {{ item.created_at|localtime("%m-%d %H:%M") }}</span></span>
+          {% if item.id == prompt.id %}<span class="small mark-tick" title="当前使用"></span>{% else %}
+          <form class="inline" method="post" action="/tasks/{{ task.id }}/prompts/{{ item.id }}/current"><button class="btn btn-sm btn-quiet" type="submit">使用</button></form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

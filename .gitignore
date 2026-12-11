@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 运行数据与密钥
+server/data/
+server/storage/
+server/logs/
+server/.env
+.env
+
+# 本地预处理工具的产物
+*_分析包/
+*_分析包.zip
+
+# 编辑器与系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 本机工具状态
+.claude/

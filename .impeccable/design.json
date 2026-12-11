@@ -1,0 +1,590 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T11:27:40+08:00",
+  "title": "Design System: 智摄 (Zhishe)",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Lightbox Ground",
+        "canonical": "#fbfcfe",
+        "tonalRamp": [
+          "oklch(16.0% 0.0012 264.5)",
+          "oklch(28.0% 0.0020 264.5)",
+          "oklch(42.0% 0.0026 264.5)",
+          "oklch(55.0% 0.0029 264.5)",
+          "oklch(68.0% 0.0026 264.5)",
+          "oklch(80.0% 0.0019 264.5)",
+          "oklch(89.0% 0.0011 264.5)",
+          "oklch(96.0% 0 0)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(16.0% 0 0)",
+          "oklch(28.0% 0 0)",
+          "oklch(42.0% 0 0)",
+          "oklch(55.0% 0 0)",
+          "oklch(68.0% 0 0)",
+          "oklch(80.0% 0 0)",
+          "oklch(89.0% 0 0)",
+          "oklch(96.0% 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink Black",
+        "canonical": "#111316",
+        "tonalRamp": [
+          "oklch(16.0% 0.0029 258.4)",
+          "oklch(28.0% 0.0048 258.4)",
+          "oklch(42.0% 0.0063 258.4)",
+          "oklch(55.0% 0.0069 258.4)",
+          "oklch(68.0% 0.0063 258.4)",
+          "oklch(80.0% 0.0047 258.4)",
+          "oklch(89.0% 0.0028 258.4)",
+          "oklch(96.0% 0.0012 258.4)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#3a4048",
+        "tonalRamp": [
+          "oklch(16.0% 0.0067 255.6)",
+          "oklch(28.0% 0.0112 255.6)",
+          "oklch(42.0% 0.0147 255.6)",
+          "oklch(55.0% 0.0159 255.6)",
+          "oklch(68.0% 0.0147 255.6)",
+          "oklch(80.0% 0.0108 255.6)",
+          "oklch(89.0% 0.0064 255.6)",
+          "oklch(96.0% 0.0029 255.6)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink Meta",
+        "canonical": "#5b626b",
+        "tonalRamp": [
+          "oklch(16.0% 0.0071 254.7)",
+          "oklch(28.0% 0.0118 254.7)",
+          "oklch(42.0% 0.0155 254.7)",
+          "oklch(55.0% 0.0168 254.7)",
+          "oklch(68.0% 0.0155 254.7)",
+          "oklch(80.0% 0.0114 254.7)",
+          "oklch(89.0% 0.0067 254.7)",
+          "oklch(96.0% 0.0030 254.7)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dde2e8",
+        "tonalRamp": [
+          "oklch(16.0% 0.0041 252.8)",
+          "oklch(28.0% 0.0069 252.8)",
+          "oklch(42.0% 0.0090 252.8)",
+          "oklch(55.0% 0.0098 252.8)",
+          "oklch(68.0% 0.0090 252.8)",
+          "oklch(80.0% 0.0067 252.8)",
+          "oklch(89.0% 0.0039 252.8)",
+          "oklch(96.0% 0.0018 252.8)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#c3cad3",
+        "tonalRamp": [
+          "oklch(16.0% 0.0062 254.6)",
+          "oklch(28.0% 0.0103 254.6)",
+          "oklch(42.0% 0.0135 254.6)",
+          "oklch(55.0% 0.0147 254.6)",
+          "oklch(68.0% 0.0135 254.6)",
+          "oklch(80.0% 0.0100 254.6)",
+          "oklch(89.0% 0.0059 254.6)",
+          "oklch(96.0% 0.0027 254.6)"
+        ]
+      },
+      "hover-wash": {
+        "role": "neutral",
+        "displayName": "Hover Wash",
+        "canonical": "#f0f3f7",
+        "tonalRamp": [
+          "oklch(16.0% 0.0026 255.5)",
+          "oklch(28.0% 0.0044 255.5)",
+          "oklch(42.0% 0.0057 255.5)",
+          "oklch(55.0% 0.0062 255.5)",
+          "oklch(68.0% 0.0057 255.5)",
+          "oklch(80.0% 0.0042 255.5)",
+          "oklch(89.0% 0.0025 255.5)",
+          "oklch(96.0% 0.0011 255.5)"
+        ]
+      },
+      "chip-fill": {
+        "role": "neutral",
+        "displayName": "Chip Fill",
+        "canonical": "#e8ebef",
+        "tonalRamp": [
+          "oklch(16.0% 0.0026 255.5)",
+          "oklch(28.0% 0.0044 255.5)",
+          "oklch(42.0% 0.0058 255.5)",
+          "oklch(55.0% 0.0063 255.5)",
+          "oklch(68.0% 0.0058 255.5)",
+          "oklch(80.0% 0.0043 255.5)",
+          "oklch(89.0% 0.0025 255.5)",
+          "oklch(96.0% 0.0011 255.5)"
+        ]
+      },
+      "film": {
+        "role": "primary",
+        "displayName": "Film Black",
+        "canonical": "#121314",
+        "tonalRamp": [
+          "oklch(16.0% 0.0011 248.0)",
+          "oklch(28.0% 0.0018 248.0)",
+          "oklch(42.0% 0.0024 248.0)",
+          "oklch(55.0% 0.0026 248.0)",
+          "oklch(68.0% 0.0024 248.0)",
+          "oklch(80.0% 0.0018 248.0)",
+          "oklch(89.0% 0.0010 248.0)",
+          "oklch(96.0% 0 0)"
+        ]
+      },
+      "film-2": {
+        "role": "primary",
+        "displayName": "Film Shadow",
+        "canonical": "#1d1f23",
+        "tonalRamp": [
+          "oklch(16.0% 0.0034 264.4)",
+          "oklch(28.0% 0.0057 264.4)",
+          "oklch(42.0% 0.0076 264.4)",
+          "oklch(55.0% 0.0082 264.4)",
+          "oklch(68.0% 0.0076 264.4)",
+          "oklch(80.0% 0.0056 264.4)",
+          "oklch(89.0% 0.0033 264.4)",
+          "oklch(96.0% 0.0015 264.4)"
+        ]
+      },
+      "film-text": {
+        "role": "primary",
+        "displayName": "Film Text",
+        "canonical": "#c5c9cf",
+        "tonalRamp": [
+          "oklch(16.0% 0.0040 258.3)",
+          "oklch(28.0% 0.0066 258.3)",
+          "oklch(42.0% 0.0087 258.3)",
+          "oklch(55.0% 0.0094 258.3)",
+          "oklch(68.0% 0.0087 258.3)",
+          "oklch(80.0% 0.0064 258.3)",
+          "oklch(89.0% 0.0038 258.3)",
+          "oklch(96.0% 0.0017 258.3)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Edge-Code Amber",
+        "canonical": "#e8a33d",
+        "tonalRamp": [
+          "oklch(16.0% 0.0588 72.9)",
+          "oklch(28.0% 0.0979 72.9)",
+          "oklch(42.0% 0.1287 72.9)",
+          "oklch(55.0% 0.1399 72.9)",
+          "oklch(68.0% 0.1287 72.9)",
+          "oklch(80.0% 0.0951 72.9)",
+          "oklch(89.0% 0.0560 72.9)",
+          "oklch(96.0% 0.0252 72.9)"
+        ]
+      },
+      "amber-wash": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "#fbf0dc",
+        "tonalRamp": [
+          "oklch(16.0% 0.0121 82.6)",
+          "oklch(28.0% 0.0202 82.6)",
+          "oklch(42.0% 0.0266 82.6)",
+          "oklch(55.0% 0.0289 82.6)",
+          "oklch(68.0% 0.0266 82.6)",
+          "oklch(80.0% 0.0197 82.6)",
+          "oklch(89.0% 0.0116 82.6)",
+          "oklch(96.0% 0.0052 82.6)"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Grease-Pencil Red",
+        "canonical": "#d7261e",
+        "tonalRamp": [
+          "oklch(16.0% 0.0888 28.8)",
+          "oklch(28.0% 0.1481 28.8)",
+          "oklch(42.0% 0.1946 28.8)",
+          "oklch(55.0% 0.2115 28.8)",
+          "oklch(68.0% 0.1946 28.8)",
+          "oklch(80.0% 0.1438 28.8)",
+          "oklch(89.0% 0.0846 28.8)",
+          "oklch(96.0% 0.0381 28.8)"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Red Ink",
+        "canonical": "#b51f18",
+        "tonalRamp": [
+          "oklch(16.0% 0.0779 28.8)",
+          "oklch(28.0% 0.1299 28.8)",
+          "oklch(42.0% 0.1707 28.8)",
+          "oklch(55.0% 0.1855 28.8)",
+          "oklch(68.0% 0.1707 28.8)",
+          "oklch(80.0% 0.1262 28.8)",
+          "oklch(89.0% 0.0742 28.8)",
+          "oklch(96.0% 0.0334 28.8)"
+        ]
+      },
+      "red-wash": {
+        "role": "tertiary",
+        "displayName": "Red Wash",
+        "canonical": "#fcebea",
+        "tonalRamp": [
+          "oklch(16.0% 0.0078 21.6)",
+          "oklch(28.0% 0.0130 21.6)",
+          "oklch(42.0% 0.0171 21.6)",
+          "oklch(55.0% 0.0186 21.6)",
+          "oklch(68.0% 0.0171 21.6)",
+          "oklch(80.0% 0.0126 21.6)",
+          "oklch(89.0% 0.0074 21.6)",
+          "oklch(96.0% 0.0033 21.6)"
+        ]
+      },
+      "ok": {
+        "role": "neutral",
+        "displayName": "Done Green",
+        "canonical": "#26734a",
+        "tonalRamp": [
+          "oklch(16.0% 0.0420 156.3)",
+          "oklch(28.0% 0.0700 156.3)",
+          "oklch(42.0% 0.0921 156.3)",
+          "oklch(55.0% 0.1001 156.3)",
+          "oklch(68.0% 0.0921 156.3)",
+          "oklch(80.0% 0.0680 156.3)",
+          "oklch(89.0% 0.0400 156.3)",
+          "oklch(96.0% 0.0180 156.3)"
+        ]
+      },
+      "ok-wash": {
+        "role": "neutral",
+        "displayName": "Done Green Wash",
+        "canonical": "#e6f3eb",
+        "tonalRamp": [
+          "oklch(16.0% 0.0073 159.1)",
+          "oklch(28.0% 0.0121 159.1)",
+          "oklch(42.0% 0.0160 159.1)",
+          "oklch(55.0% 0.0174 159.1)",
+          "oklch(68.0% 0.0160 159.1)",
+          "oklch(80.0% 0.0118 159.1)",
+          "oklch(89.0% 0.0069 159.1)",
+          "oklch(96.0% 0.0031 159.1)"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "Warning Ochre",
+        "canonical": "#8a5300",
+        "tonalRamp": [
+          "oklch(16.0% 0.0459 66.9)",
+          "oklch(28.0% 0.0765 66.9)",
+          "oklch(42.0% 0.1005 66.9)",
+          "oklch(55.0% 0.1093 66.9)",
+          "oklch(68.0% 0.1005 66.9)",
+          "oklch(80.0% 0.0743 66.9)",
+          "oklch(89.0% 0.0437 66.9)",
+          "oklch(96.0% 0.0197 66.9)"
+        ]
+      },
+      "warn-wash": {
+        "role": "neutral",
+        "displayName": "Warning Wash",
+        "canonical": "#fbf1df",
+        "tonalRamp": [
+          "oklch(16.0% 0.0110 82.4)",
+          "oklch(28.0% 0.0183 82.4)",
+          "oklch(42.0% 0.0240 82.4)",
+          "oklch(55.0% 0.0261 82.4)",
+          "oklch(68.0% 0.0240 82.4)",
+          "oklch(80.0% 0.0177 82.4)",
+          "oklch(89.0% 0.0104 82.4)",
+          "oklch(96.0% 0.0047 82.4)"
+        ]
+      },
+      "cool": {
+        "role": "neutral",
+        "displayName": "Cool Balance Blue",
+        "canonical": "#3a6ea5",
+        "tonalRamp": [
+          "oklch(16.0% 0.0435 251.5)",
+          "oklch(28.0% 0.0725 251.5)",
+          "oklch(42.0% 0.0953 251.5)",
+          "oklch(55.0% 0.1036 251.5)",
+          "oklch(68.0% 0.0953 251.5)",
+          "oklch(80.0% 0.0704 251.5)",
+          "oklch(89.0% 0.0414 251.5)",
+          "oklch(96.0% 0.0186 251.5)"
+        ]
+      },
+      "tint-g": {
+        "role": "neutral",
+        "displayName": "Green Tint Meter",
+        "canonical": "#3d8a5a",
+        "tonalRamp": [
+          "oklch(16.0% 0.0449 153.9)",
+          "oklch(28.0% 0.0748 153.9)",
+          "oklch(42.0% 0.0983 153.9)",
+          "oklch(55.0% 0.1069 153.9)",
+          "oklch(68.0% 0.0983 153.9)",
+          "oklch(80.0% 0.0727 153.9)",
+          "oklch(89.0% 0.0427 153.9)",
+          "oklch(96.0% 0.0192 153.9)"
+        ]
+      },
+      "tint-m": {
+        "role": "neutral",
+        "displayName": "Magenta Tint Meter",
+        "canonical": "#a8477f",
+        "tonalRamp": [
+          "oklch(16.0% 0.0599 347.2)",
+          "oklch(28.0% 0.0999 347.2)",
+          "oklch(42.0% 0.1313 347.2)",
+          "oklch(55.0% 0.1427 347.2)",
+          "oklch(68.0% 0.1313 347.2)",
+          "oklch(80.0% 0.0970 347.2)",
+          "oklch(89.0% 0.0571 347.2)",
+          "oklch(96.0% 0.0257 347.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles (24px) and task headers (25px) with balanced wrapping."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads (镜头, 进行中, report sections); h3 uses 15px at 650."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running Chinese UI and report prose, capped at 75ch in reading blocks."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and step metadata; buttons run 14px at 550 weight."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Timestamps, frame captions, table headers, and row metadata in ink-3."
+      },
+      "edge-code": {
+        "displayName": "Edge Code",
+        "purpose": "Tabular monospace shot numbers and timecodes printed in amber on film rebates."
+      },
+      "mono": {
+        "displayName": "Monospace",
+        "purpose": "Codes, version numbers, API tokens, file names, and tabular data."
+      }
+    },
+    "shadows": [
+      {
+        "name": "frame-contact",
+        "value": "0 1px 2px rgb(0 0 0 / 0.2)",
+        "purpose": "Resting contact shadow of a film frame on the lightbox."
+      },
+      {
+        "name": "frame-lift",
+        "value": "0 8px 18px -10px rgb(0 0 0 / 0.45)",
+        "purpose": "Hovered, linked film frame paired with translateY(-2px)."
+      },
+      {
+        "name": "amber-focus-halo",
+        "value": "0 0 0 5px rgb(232 163 61 / 0.35)",
+        "purpose": "Keyboard focus ring outside a 2px ink outline (inputs use 0 0 0 4px at 0.3 alpha); focus signal, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared easing curve across hover, focus, disclosure, and frame lift transitions."
+      },
+      {
+        "name": "duration-fast",
+        "value": "140ms",
+        "purpose": "Hairline list row and stepper hover background wash."
+      },
+      {
+        "name": "duration-standard",
+        "value": "160ms",
+        "purpose": "Nav links, buttons, inputs, dropzone borders, and disclosure chevrons."
+      },
+      {
+        "name": "duration-frame",
+        "value": "180ms",
+        "purpose": "Film frame hover lift and contact shadow expansion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Collapses all transition and animation durations under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "split",
+        "value": "860px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "phone",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid ink-black primary action button; one per action row above the content it acts on.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/></svg>复制 Prompt</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--radius, 6px); border: 1px solid var(--ink, #111316); background: var(--ink, #111316); color: var(--paper, #ffffff); font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); font-size: 14px; font-weight: 550; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary .ds-icon { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-primary:hover { background: #000000; border-color: #000000; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, #111316); outline-offset: 2px; box-shadow: 0 0 0 5px rgb(232 163 61 / 0.35); }"
+    },
+    {
+      "name": "Default, Quiet & Danger Buttons",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Paper-filled secondary button, transparent quiet button, and red-ink destructive button.",
+      "html": "<div class=\"ds-btn-group\"><button class=\"ds-btn-default\" type=\"button\">联系表原图</button><button class=\"ds-btn-quiet\" type=\"button\">编辑</button><button class=\"ds-btn-danger\" type=\"button\">删除任务</button></div>",
+      "css": ".ds-btn-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .ds-btn-default, .ds-btn-quiet, .ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--radius, 6px); font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); font-size: 14px; font-weight: 550; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-default { background: var(--paper, #ffffff); border: 1px solid var(--line-strong, #c3cad3); color: var(--ink, #111316); } .ds-btn-default:hover { border-color: var(--ink, #111316); } .ds-btn-quiet { background: transparent; border: 1px solid transparent; color: var(--ink-2, #3a4048); } .ds-btn-quiet:hover { background: #e7eaee; border-color: #e7eaee; } .ds-btn-danger { background: var(--paper, #ffffff); border: 1px solid #e7b8b5; color: var(--red-ink, #b51f18); } .ds-btn-danger:hover { border-color: var(--red, #d7261e); background: var(--red-wash, #fcebea); } .ds-btn-default:active, .ds-btn-quiet:active, .ds-btn-danger:active { transform: translateY(1px); } .ds-btn-default:focus-visible, .ds-btn-quiet:focus-visible, .ds-btn-danger:focus-visible { outline: 2px solid var(--ink, #111316); outline-offset: 2px; box-shadow: 0 0 0 5px rgb(232 163 61 / 0.35); }"
+    },
+    {
+      "name": "Top Bar Navigation",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Film-black 54px navigation bar with sprocket brand mark, red hand-drawn active underline, and white-on-film new task button.",
+      "html": "<header class=\"ds-topbar\"><div class=\"ds-topbar-inner\"><a class=\"ds-brand\" href=\"#brand\"><svg viewBox=\"0 0 32 32\" width=\"26\" height=\"26\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"6\" fill=\"#121314\" stroke=\"#3a3d42\"/><rect x=\"7\" y=\"9\" width=\"18\" height=\"14\" rx=\"1.5\" fill=\"#f3f5f8\"/><g fill=\"#e8a33d\"><rect x=\"8\" y=\"4\" width=\"3\" height=\"3\" rx=\".6\"/><rect x=\"14.5\" y=\"4\" width=\"3\" height=\"3\" rx=\".6\"/><rect x=\"21\" y=\"4\" width=\"3\" height=\"3\" rx=\".6\"/><rect x=\"8\" y=\"25\" width=\"3\" height=\"3\" rx=\".6\"/><rect x=\"14.5\" y=\"25\" width=\"3\" height=\"3\" rx=\".6\"/><rect x=\"21\" y=\"25\" width=\"3\" height=\"3\" rx=\".6\"/></g><path d=\"M9 16c4-5 11-5.5 15-1.5\" fill=\"none\" stroke=\"#d7261e\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>智摄</a><nav class=\"ds-nav\" aria-label=\"主导航\"><a href=\"#home\">工作台</a><a href=\"#tasks\" aria-current=\"page\">任务</a><a href=\"#knowledge\">知识库</a><a href=\"#templates\">Prompt 模板</a><a href=\"#settings\">设置</a></nav><div class=\"ds-topbar-actions\"><a class=\"ds-btn-film\" href=\"#new\"><svg class=\"ds-icon-sm\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>新建任务</a></div></div></header>",
+      "css": ".ds-topbar { background: var(--film, #121314); color: #ffffff; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-topbar-inner { height: 54px; padding: 0 20px; display: flex; align-items: center; gap: 24px; } .ds-brand { display: flex; align-items: center; gap: 10px; color: #ffffff; text-decoration: none; font-weight: 650; font-size: 17px; letter-spacing: 0.04em; } .ds-nav { display: flex; gap: 4px; height: 100%; } .ds-nav a { position: relative; display: flex; align-items: center; padding: 0 12px; color: var(--film-text, #c5c9cf); text-decoration: none; font-size: 14.5px; transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav a:hover, .ds-nav a[aria-current=\"page\"] { color: #ffffff; } .ds-nav a[aria-current=\"page\"]::after { content: \"\"; position: absolute; left: 8px; right: 8px; bottom: 11px; height: 7px; background: url(\"data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20200%2012%22%20preserveAspectRatio=%22none%22%3E%3Cpath%20d=%22M4%208C42%203%2096%2010%20196%204%22%20fill=%22none%22%20stroke=%22%23d7261e%22%20stroke-width=%222.6%22%20stroke-linecap=%22round%22%20vector-effect=%22non-scaling-stroke%22/%3E%3C/svg%3E\") center / 100% 100% no-repeat; } .ds-topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; } .ds-btn-film { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius, 6px); background: #ffffff; color: var(--ink, #111316); text-decoration: none; font-size: 13px; font-weight: 550; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-film:hover { background: #e4e7eb; } .ds-btn-film .ds-icon-sm { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-nav a:focus-visible, .ds-btn-film:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; box-shadow: 0 0 0 5px rgb(232 163 61 / 0.35); }"
+    },
+    {
+      "name": "Four-Step Task Stepper",
+      "kind": "nav",
+      "description": "Four hairline-ruled workflow steps; completed steps show an ink check, and the current step is circled in grease-pencil red.",
+      "html": "<ol class=\"ds-steps\" aria-label=\"任务步骤\"><li class=\"ds-step-done\"><a href=\"#pkg\"><span class=\"ds-step-label\"><span class=\"ds-step-n\">1</span>分析包<svg class=\"ds-step-check\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7\"/></svg></span><span class=\"ds-step-sub\">已导入 · 8 个镜头</span></a></li><li class=\"ds-step-current ds-step-done\"><a href=\"#prompt\" aria-current=\"step\"><span class=\"ds-step-label ds-mark-circle\"><span class=\"ds-step-n\">2</span>Prompt</span><span class=\"ds-step-sub\">第 1 版</span></a></li><li><a href=\"#result\"><span class=\"ds-step-label\"><span class=\"ds-step-n\">3</span>回填</span><span class=\"ds-step-sub\">待回填</span></a></li><li><a href=\"#report\"><span class=\"ds-step-label\"><span class=\"ds-step-n\">4</span>报告</span><span class=\"ds-step-sub\">待生成</span></a></li></ol>",
+      "css": ".ds-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong, #c3cad3); border-bottom: 1px solid var(--line-strong, #c3cad3); background: var(--ground, #fbfcfe); font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-steps li { border-left: 1px solid var(--line, #dde2e8); } .ds-steps li:first-child { border-left: 0; } .ds-steps a { display: grid; gap: 2px; padding: 12px 16px 13px; text-decoration: none; color: var(--ink-3, #5b626b); height: 100%; transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-steps a:hover { background: #f0f3f7; } .ds-step-label { position: relative; display: inline-flex; align-items: center; gap: 7px; justify-self: start; font-size: 15px; font-weight: 600; color: var(--ink-2, #3a4048); } .ds-step-done .ds-step-label, .ds-step-current .ds-step-label { color: var(--ink, #111316); } .ds-step-n { font: 600 12px var(--mono, ui-monospace, Consolas, monospace); color: var(--ink-3, #5b626b); font-variant-numeric: tabular-nums; } .ds-step-sub { font-size: 12.5px; } .ds-step-check { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-mark-circle::after { content: \"\"; position: absolute; inset: -7px -11px; pointer-events: none; background: url(\"data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20200%20100%22%20preserveAspectRatio=%22none%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23d7261e%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M34%2021C74%204%20162%206%20187%2035C204%2060%20166%2093%20102%2094C42%2096%205%2077%2012%2049C17%2028%2054%2013%2098%2010C122%208%20141%2010%20155%2015%22%20stroke-width=%223%22%20vector-effect=%22non-scaling-stroke%22%20opacity=%22.92%22/%3E%3Cpath%20d=%22M37%2023C78%208%20158%2010%20183%2037C198%2059%20163%2089%20101%2090C46%2092%2010%2075%2015%2050%22%20stroke-width=%221.2%22%20vector-effect=%22non-scaling-stroke%22%20opacity=%22.35%22/%3E%3C/g%3E%3C/svg%3E\") center / 100% 100% no-repeat; }"
+    },
+    {
+      "name": "Film Frame (Contact Sheet)",
+      "kind": "custom",
+      "refersTo": "frame",
+      "description": "Signature film-black frame rebate with amber mono edge codes, contact shadow, lift on hover, mini colour swatches, and optional red grease-pencil circle.",
+      "html": "<figure class=\"ds-shot\"><a class=\"ds-frame ds-frame-circle\" href=\"#shot-03\"><div class=\"ds-frame-img\" aria-hidden=\"true\"></div><span class=\"ds-edge\"><span>03</span><span>00:14</span></span></a><figcaption class=\"ds-shot-cap\"><b>00:12–00:16</b> · 4.0s<span class=\"ds-shot-tags\">偏暗 · 中等饱和 · 偏冷</span><span class=\"ds-mini-swatches\" aria-hidden=\"true\"><i style=\"background:#1c2a3a;flex:0.42\"></i><i style=\"background:#3a6ea5;flex:0.28\"></i><i style=\"background:#e8a33d;flex:0.18\"></i><i style=\"background:#121314;flex:0.12\"></i></span></figcaption></figure>",
+      "css": ".ds-shot { width: 196px; margin: 12px; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-frame { display: block; position: relative; background: var(--film, #121314); padding: 5px 5px 20px; border-radius: 2px; text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-frame:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.45); } .ds-frame:focus-visible { outline: 2px solid var(--ink, #111316); outline-offset: 2px; box-shadow: 0 0 0 5px rgb(232 163 61 / 0.35); } .ds-frame-img { aspect-ratio: 16 / 9; border-radius: 1px; background: linear-gradient(135deg, #1b2838 0%, #3a6ea5 55%, #e8a33d 100%); } .ds-edge { position: absolute; left: 7px; right: 7px; bottom: 3px; display: flex; justify-content: space-between; gap: 6px; font: 600 10.5px/14px var(--mono, ui-monospace, Consolas, monospace); letter-spacing: 0.06em; color: var(--amber, #e8a33d); font-variant-numeric: tabular-nums; } .ds-frame-circle::after { content: \"\"; position: absolute; inset: -10px -13px; pointer-events: none; background: url(\"data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20200%20100%22%20preserveAspectRatio=%22none%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23d7261e%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M34%2021C74%204%20162%206%20187%2035C204%2060%20166%2093%20102%2094C42%2096%205%2077%2012%2049C17%2028%2054%2013%2098%2010C122%208%20141%2010%20155%2015%22%20stroke-width=%223%22%20vector-effect=%22non-scaling-stroke%22%20opacity=%22.92%22/%3E%3Cpath%20d=%22M37%2023C78%208%20158%2010%20183%2037C198%2059%20163%2089%20101%2090C46%2092%2010%2075%2015%2050%22%20stroke-width=%221.2%22%20vector-effect=%22non-scaling-stroke%22%20opacity=%22.35%22/%3E%3C/g%3E%3C/svg%3E\") center / 100% 100% no-repeat; } .ds-shot-cap { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3, #5b626b); font-variant-numeric: tabular-nums; } .ds-shot-cap b { color: var(--ink-2, #3a4048); font-weight: 600; } .ds-shot-tags { display: block; } .ds-mini-swatches { display: flex; height: 5px; margin-top: 7px; border-radius: 2px; overflow: hidden; } .ds-mini-swatches i { display: block; min-width: 2px; }"
+    },
+    {
+      "name": "Text Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Paper-white input with strong hairline border, ink focus border, and 4px amber focus halo.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-title\">任务标题</label><input class=\"ds-input\" id=\"ds-title\" type=\"text\" value=\"城市夜景短片拆解\" placeholder=\"留空则使用视频文件名\"></div>",
+      "css": ".ds-field { display: grid; gap: 6px; max-width: 340px; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-label { font-size: 13.5px; font-weight: 600; color: var(--ink-2, #3a4048); } .ds-input { width: 100%; font: inherit; font-size: 15px; color: var(--ink, #111316); background: var(--paper, #ffffff); border: 1px solid var(--line-strong, #c3cad3); border-radius: var(--radius, 6px); padding: 8px 11px; min-height: 38px; caret-color: var(--red, #d7261e); transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-input:hover { border-color: #9aa3ad; } .ds-input:focus { outline: none; border-color: var(--ink, #111316); box-shadow: 0 0 0 4px rgb(232 163 61 / 0.3); } .ds-input::placeholder { color: #7a828c; }"
+    },
+    {
+      "name": "Chips (Tag, Active & Type)",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "24px pill chips for style tags, active filter states (inverted ink), and outlined task types.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-type\">拆解参考视频</span><a class=\"ds-chip ds-chip-active\" href=\"#tag1\">#城市夜景</a><a class=\"ds-chip\" href=\"#tag2\">#冷暖对比</a><a class=\"ds-chip\" href=\"#tag3\">#快节奏剪辑</a></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; background: #e8ebef; color: var(--ink-2, #3a4048); font-size: 12.5px; white-space: nowrap; text-decoration: none; } a.ds-chip:hover { background: #dde1e6; color: var(--ink, #111316); } .ds-chip-active, a.ds-chip-active:hover { background: var(--ink, #111316); color: #ffffff; } .ds-chip-type { background: transparent; border: 1px solid var(--line-strong, #c3cad3); color: var(--ink-2, #3a4048); }"
+    },
+    {
+      "name": "Notice Bars",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Flat inline feedback bars at page top (green done, red error, amber warning); never floating toasts.",
+      "html": "<div class=\"ds-notices\"><div class=\"ds-notice\"><svg class=\"ds-notice-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7\"/></svg><div>已保存第 1 版结果</div></div><div class=\"ds-notice ds-notice-error\"><svg class=\"ds-notice-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 2.8 19.5h18.4z\"/><path d=\"M12 10v4.5\"/><path d=\"M12 17.2v.3\"/></svg><div>分析包缺少引用的关键帧文件</div></div></div>",
+      "css": ".ds-notices { display: grid; gap: 8px; max-width: 480px; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-notice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius, 6px); background: var(--ok-wash, #e6f3eb); color: #1b4d33; border: 1px solid #c7e3d2; font-size: 14px; } .ds-notice-error { background: var(--red-wash, #fcebea); color: #7d1712; border-color: #f0c4c1; } .ds-notice-icon { width: 18px; height: 18px; flex: none; margin-top: 2px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Must-Fix Report Row & Color Meter",
+      "kind": "custom",
+      "description": "Unboxed hairline report row marked with a red grease-pencil cross, paired with diverging color balance meters.",
+      "html": "<div class=\"ds-report-sample\"><div class=\"ds-fix\"><span class=\"ds-mark-cross\" aria-label=\"必须改\"></span><div><div class=\"ds-fix-title\">第 3 个镜头高光溢出偏重</div><dl class=\"ds-fix-dl\"><dt>怎么改</dt><dd class=\"ds-fix-how\">高光拉低 -20，白色色阶 -10，保留霓虹灯牌细节</dd></dl></div></div><div class=\"ds-meter\"><span class=\"ds-meter-label\">冷暖</span><span class=\"ds-track ds-diverge\"><span class=\"ds-fill ds-warm\" style=\"left:50%;width:28%\"></span></span><span class=\"ds-meter-val\">+7.2 偏暖</span></div></div>",
+      "css": ".ds-report-sample { display: grid; gap: 14px; max-width: 520px; background: var(--ground, #fbfcfe); padding: 12px 0; font-family: var(--sans, \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif); } .ds-fix { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid var(--line-strong, #c3cad3); border-bottom: 1px solid var(--line, #dde2e8); } .ds-mark-cross { display: inline-block; width: 18px; height: 18px; background: url(\"data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2040%22%3E%3Cpath%20d=%22M8%208C16%2016%2026%2026%2033%2034M33%207C24%2015%2015%2025%207%2034%22%20fill=%22none%22%20stroke=%22%23d7261e%22%20stroke-width=%223.4%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E\") center / contain no-repeat; } .ds-fix-title { font-weight: 650; font-size: 15px; color: var(--ink, #111316); margin-bottom: 4px; } .ds-fix-dl { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 14px; } .ds-fix-dl dt { color: var(--ink-3, #5b626b); } .ds-fix-dl dd { margin: 0; color: var(--ink, #111316); } .ds-fix-how { font-weight: 550; } .ds-meter { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) 6.8em; gap: 12px; align-items: center; font-size: 13.5px; } .ds-meter-label { color: var(--ink-2, #3a4048); } .ds-track { position: relative; height: 8px; background: #e6e9ee; border-radius: 4px; overflow: hidden; } .ds-diverge::before { content: \"\"; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #9aa3ad; } .ds-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; } .ds-warm { background: var(--amber, #e8a33d); } .ds-meter-val { font-variant-numeric: tabular-nums; color: var(--ink, #111316); text-align: right; white-space: nowrap; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lightbox Contact Sheet",
+    "overview": "The app is a photographer's lightbox. The page is the lit glass: a cool, near-white ground that is the brightest surface on screen. On it sit film-black things: the top bar and the rebate around each frame, where shot numbers and timecodes print in edge-code amber. Above everything, a red grease pencil marks what matters now. It circles the current step and the frames being sent, crosses out must-fix items, underlines the active nav item, and ticks the version in use. Everything else is plain system sans in ink black, organised by hairlines rather than boxes.\n\nDensity is that of a working tool used half-screen beside a chat window: 15px body, 36px controls, hairline-separated sections, and a contact grid that reflows from five frames a row to two. Pictures lead and numbers support. The stepper and the primary action always sit above the grid.\n\nThe system rejects two things outright: the dark pro-video-tool dashboard, and grey-card SaaS where every section floats on a shadowed white tile.",
+    "keyCharacteristics": [
+      "Lightbox ground (#fbfcfe) is the brightest surface; sections are unboxed and separated by 1px hairlines.",
+      "Film black is the material for chrome (top bar) and frames (rebates, thumbnails), not for page backgrounds.",
+      "Amber is the colour of printed edge codes on film.",
+      "Red appears as hand-drawn SVG strokes, never as a fill, badge or text colour for emphasis.",
+      "Solid ink-black buttons and system sans, with mono for codes and numbers.",
+      "Every mark and icon is authored SVG; no rasters ship."
+    ],
+    "rules": [
+      {
+        "name": "The Grease Pencil Rule",
+        "body": "Red is a stroke drawn by hand, from the four mark SVGs. Each mark has one job: circle the current step or the chosen frames, cross a must-fix item, underline the active nav item, tick the current version. Red never fills a badge, a heading or a button background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Edge Code Rule",
+        "body": "Amber text exists only as mono edge codes on film black. Any other amber is a non-text signal (focus halo, in-progress dot, warm meter, token wash) and never carries copy.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brightest Surface Rule",
+        "body": "Nothing on the page is lighter than the lightbox except paper-white controls and reading blocks. No grey page behind white cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Every number a user compares (counts, timecodes, meter values, versions, tables) uses tabular figures; codes and versions also go mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Voice Rule",
+        "body": "UI copy is Chinese, short, and states only what the user needs to act. No defensive warnings, no small-print hints under fields or beside headings, no explanations of what the system will do on its own.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Object Rule",
+        "body": "Only film frames cast shadows. Any other element that looks like it needs one gets a hairline instead.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the lightbox (#fbfcfe) as the brightest surface and separate sections with 1px hairlines (line-strong to open a section, line between items).",
+      "Do put shot numbers and timecodes on film black in mono amber edge code (10.5px, 600, 0.06em).",
+      "Do use the four red mark SVGs for their single jobs: circle the current step or chosen frames, cross must-fix items, underline the active nav, tick the current version.",
+      "Do keep one ink-black primary button per action row, placed above the content it acts on.",
+      "Do use tabular figures for every comparable number, and mono for codes, versions and file names.",
+      "Do author every icon and mark as inline SVG (the sprite plus /static/marks), stroked at 1.8 with round caps.",
+      "Do write UI copy in short Chinese that states only what the user needs to act."
+    ],
+    "donts": [
+      "Don't put sections on white or grey cards, or give anything other than a film frame a shadow.",
+      "Don't use red as a fill, badge, heading colour or emphasis text; the pencil only draws.",
+      "Don't set copy in amber, or use amber anywhere as a decorative accent.",
+      "Don't turn the page dark like a pro video tool; film black is reserved for chrome and frames.",
+      "Don't add defensive warnings or small-print hints under fields, beside headings or under actions.",
+      "Don't ship raster icons or marks, or use icon fonts or text glyphs as icons."
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}知识库{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>知识库</h1><p>生成 Prompt 时会挑选相关条目写进去。</p></div>
+  <a class="btn btn-primary" href="/knowledge/new">{{ icon("plus") }}新建条目</a>
+</div>
+<form class="filters" method="get" action="/knowledge" role="search">
+  <label class="search"><span class="visually-hidden">搜索</span>{{ icon("search", "icon-sm") }}<input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="搜索标题和内容"></label>
+  {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
+  {% if filters.category %}<input type="hidden" name="category" value="{{ filters.category }}">{% endif %}
+  <button class="btn" type="submit">搜索</button>
+  {% if filters.q or filters.category or filters.tag %}<a class="btn btn-quiet" href="/knowledge">清除</a>{% endif %}
+</form>
+<div class="tagline">
+  <a class="chip{{ ' is-active' if not filters.category }}" href="/knowledge{% if filters.q %}?q={{ filters.q|urlencode }}{% endif %}">全部</a>
+  {% for category in categories %}
+  <a class="chip{{ ' is-active' if filters.category == category }}" href="/knowledge?category={{ category|urlencode }}{% if filters.q %}&q={{ filters.q|urlencode }}{% endif %}">{{ category }}</a>
+  {% endfor %}
+  {% if filters.tag %}<a class="chip is-active" href="/knowledge{% if filters.category %}?category={{ filters.category|urlencode }}{% endif %}">#{{ filters.tag }}</a>{% endif %}
+</div>
+{% if items %}
+<div class="rows">
+  {% for item in items %}
+  <a class="row-item no-thumb" href="/knowledge/{{ item.id }}">
+    <div class="row-main">
+      <div class="row-title">{{ item.title }}</div>
+      <div class="row-excerpt">{{ item.body_md|markdown|striptags|truncate(140) }}</div>
+      <div class="row-meta"><span class="chip">{{ item.category }}</span>{% for tag in item.tags[:4] %}<span>#{{ tag }}</span>{% endfor %}</div>
+    </div>
+    <div class="row-side"><span class="chip-source chip">{{ "自建" if item.editable else "内置" }}</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><h2>没有找到条目</h2><p>试试更短的关键词，或者把一次分析的结论存进来。</p><a class="btn" href="/knowledge">查看全部</a></div>
+{% endif %}
+{% endblock %}

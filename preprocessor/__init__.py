@@ -1,1 +1,0 @@
-"""Photography local preprocessor package."""

@@ -1,0 +1,44 @@
+{% macro inline(value) -%}
+{% if value is string %}{{ value }}{% elif value is mapping %}{% for k, v in value.items() %}{{ labels.get(k, k) }}：{{ inline(v) }}{{ "；" if not loop.last }}{% endfor %}{% elif value is sequence %}{% for v in value %}{{ inline(v) }}{{ "、" if not loop.last }}{% endfor %}{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{% macro render_value(spec, value) -%}
+{% if value is string %}
+<div class="prose">{{ value|markdown }}</div>
+{% elif spec.kind == "tags" and value is sequence %}
+<div class="tags">{% for tag in value %}<span class="chip">{{ inline(tag) }}</span>{% endfor %}</div>
+{% elif spec.kind == "suggestions" and value is sequence %}
+<ol class="fixes">
+  {% for item in value %}
+  <li class="fix">
+    {% if spec.key == "must_fix" %}<span class="mark-cross" aria-label="必须改"></span>{% else %}<span class="mono muted small">{{ loop.index }}</span>{% endif %}
+    <div>
+      {% if item is mapping %}
+      {% if item.problem %}<div class="fix-title">{{ item.problem }}</div>{% endif %}
+      <dl>
+        {% for key in ["reason", "fix", "expected"] if item[key] %}<dt>{{ labels[key] }}</dt><dd{% if key == "fix" %} class="fix-how"{% endif %}>{{ inline(item[key]) }}</dd>{% endfor %}
+        {% for key, v in item.items() if key not in ["problem", "reason", "fix", "expected"] and v %}<dt>{{ labels.get(key, key) }}</dt><dd>{{ inline(v) }}</dd>{% endfor %}
+      </dl>
+      {% else %}{{ inline(item) }}{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% elif spec.kind == "segments" and value is sequence %}
+<div style="overflow-x:auto"><table class="table">
+  <thead><tr><th>时间段</th><th>画面内容</th><th>作用</th></tr></thead>
+  <tbody>
+  {% for item in value %}
+  {% if item is mapping %}<tr><td class="mono">{{ item.range or "" }}</td><td>{{ inline(item.content or "") }}</td><td>{{ inline(item.purpose or "") }}</td></tr>
+  {% else %}<tr><td colspan="3">{{ inline(item) }}</td></tr>{% endif %}
+  {% endfor %}
+  </tbody>
+</table></div>
+{% elif value is mapping %}
+<dl class="kv">{% for key, v in value.items() if v %}<dt>{{ labels.get(key, key) }}</dt><dd>{% if v is string %}{{ v }}{% elif v is sequence %}<ul style="margin:0;padding-left:1.2em">{% for x in v %}<li>{{ inline(x) }}</li>{% endfor %}</ul>{% else %}{{ inline(v) }}{% endif %}</dd>{% endfor %}</dl>
+{% elif value is sequence %}
+<ul class="prose">{% for item in value %}<li>{{ inline(item) }}</li>{% endfor %}</ul>
+{% else %}
+<p>{{ value }}</p>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, thumb, type_chip %}
+{% block title %}任务{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>任务</h1>
+  <a class="btn btn-primary" href="/tasks/new">{{ icon("plus") }}新建任务</a>
+</div>
+<form class="filters" method="get" action="/tasks" role="search">
+  <label class="search"><span class="visually-hidden">搜索</span>{{ icon("search", "icon-sm") }}<input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="搜索标题、说明、报告内容"></label>
+  <select class="select" name="type" aria-label="任务类型" onchange="this.form.submit()">
+    <option value="">全部类型</option>
+    {% for key, label in type_labels.items() %}<option value="{{ key }}"{% if filters.type == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select class="select" name="status" aria-label="状态" onchange="this.form.submit()">
+    <option value="">全部状态</option>
+    {% for key, label in status_labels.items() %}<option value="{{ key }}"{% if filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
+  <button class="btn" type="submit">筛选</button>
+  {% if filters.q or filters.type or filters.status or filters.tag %}<a class="btn btn-quiet" href="/tasks">清除</a>{% endif %}
+</form>
+{% if tags %}
+<div class="tagline">
+  {% for tag in tags[:24] %}
+  <a class="chip{{ ' is-active' if filters.tag == tag }}" href="/tasks?tag={{ '' if filters.tag == tag else tag|urlencode }}{% if filters.type %}&type={{ filters.type }}{% endif %}{% if filters.status %}&status={{ filters.status }}{% endif %}">#{{ tag }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if tasks %}
+<div class="rows">
+  {% for task in tasks %}
+  <div class="row-item">
+    {{ thumb(task) }}
+    <div class="row-main">
+      <div class="row-title"><a href="/tasks/{{ task.id }}">{{ task.title }}</a></div>
+      <div class="row-meta">
+        {{ type_chip(task.task_type) }}
+        <span class="status status-{{ task.status }}">{{ task.status_label }}</span>
+        {% for tag in task.tags[:5] %}<a class="chip" href="/tasks?tag={{ tag|urlencode }}">#{{ tag }}</a>{% endfor %}
+        <span>{{ task.updated_at|localtime }}</span>
+      </div>
+    </div>
+    <div class="row-side"><a class="btn btn-sm" href="{{ next_url(task) }}">{{ STATUS_ACTIONS[task.status] }}{{ icon("arrow", "icon-sm") }}</a></div>
+  </div>
+  {% endfor %}
+</div>
+{% elif filters.q or filters.type or filters.status or filters.tag %}
+<div class="empty"><h2>没有符合条件的任务</h2><p>换个关键词，或者清除筛选条件。</p><a class="btn" href="/tasks">清除筛选</a></div>
+{% else %}
+<div class="empty"><h2>还没有任务</h2><p>新建任务时可以直接导入本地工具生成的分析包。</p><a class="btn btn-primary" href="/tasks/new">{{ icon("plus") }}新建任务</a></div>
+{% endif %}
+{% endblock %}

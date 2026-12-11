@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block content %}
+<p class="small"><a href="/knowledge">知识库</a> / {{ item.category }}</p>
+<div class="page-head">
+  <h1>{{ item.title }}</h1>
+  {% if item.editable %}
+  <div class="row">
+    <a class="btn btn-sm" href="/knowledge/{{ item.id }}/edit">{{ icon("edit", "icon-sm") }}编辑</a>
+    <form class="inline" method="post" action="/knowledge/{{ item.id }}/delete" data-confirm="删除这条知识？"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
+  </div>
+  {% endif %}
+</div>
+<div class="task-meta" style="margin:-10px 0 18px">
+  <span class="chip">{{ item.category }}</span>
+  {% for tag in item.tags %}<a class="chip" href="/knowledge?tag={{ tag|urlencode }}">#{{ tag }}</a>{% endfor %}
+  <span>适用：{% for t in item.applies_to %}{{ type_labels[t] }}{{ "、" if not loop.last }}{% endfor %}</span>
+  <span>{{ "自建" if item.editable else "内置（仓库 server/knowledge）" }} · 更新于 {{ item.updated_at|localtime }}</span>
+  {% if item.task_id %}<a href="/tasks/{{ item.task_id }}/report">来源报告</a>{% endif %}
+</div>
+<article class="print prose">{{ item.body_md|markdown }}</article>
+{% endblock %}

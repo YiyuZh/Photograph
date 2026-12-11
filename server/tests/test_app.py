@@ -1,390 +1,363 @@
 from __future__ import annotations
 
+import io
 import json
-import os
-from pathlib import Path
-import shutil
-import sys
-from typing import Callable
 import zipfile
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from zhishe_contract import TaskType
+
+from app.config import Settings
+from app.main import create_app
+from app.models import ApiToken, KnowledgeItem, PromptTemplate, Task
+from app.services.reports import JSON_EXAMPLES, parse_result
 
 
-SERVER_DIR = Path(__file__).resolve().parents[1]
-RUNTIME_DIR = SERVER_DIR / "tests_runtime"
 
-if str(SERVER_DIR) not in sys.path:
-    sys.path.insert(0, str(SERVER_DIR))
-
-if RUNTIME_DIR.exists():
-    shutil.rmtree(RUNTIME_DIR)
-
-(RUNTIME_DIR / "storage").mkdir(parents=True, exist_ok=True)
-(RUNTIME_DIR / "logs").mkdir(parents=True, exist_ok=True)
-
-os.environ["STORAGE_ROOT"] = str((RUNTIME_DIR / "storage").resolve())
-os.environ["LOGS_ROOT"] = str((RUNTIME_DIR / "logs").resolve())
-os.environ["KNOWLEDGE_ROOT"] = str((SERVER_DIR / "knowledge").resolve())
-os.environ["DEFAULT_PASSWORD"] = "test-password-123"
-os.environ["APP_BASE_URL"] = "http://testserver"
-
-from app.main import app  # noqa: E402
+def db_of(client: TestClient):
+    return client.app.state.sessionmaker()
 
 
-def _login(client: TestClient) -> None:
+# ---------- 启动与登录 ----------
+
+
+def test_production_refuses_default_secrets(tmp_path, password):
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        Settings(_env_file=None, app_env="production", data_dir=tmp_path).check()
+    strong = Settings(
+        _env_file=None, app_env="production", secret_key="s" * 40, admin_password="a-strong-password", data_dir=tmp_path
+    )
+    strong.check()
+
+
+def test_startup_syncs_builtin_content(client):
+    with db_of(client) as db:
+        assert db.scalar(select(PromptTemplate).where(PromptTemplate.key == "reference_default"))
+        assert db.scalar(select(PromptTemplate).where(PromptTemplate.key == "improve_default"))
+        items = list(db.scalars(select(KnowledgeItem)))
+        assert len(items) >= 6 and all(item.source == "repo" for item in items)
+
+
+def test_pages_require_login(client):
+    response = client.get("/tasks", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"].startswith("/login?next=%2Ftasks")
+
+
+def test_login_rejects_wrong_password_and_throttles(client, password):
+    for _ in range(8):
+        assert client.post("/login", data={"username": "admin", "password": "nope"}).status_code == 401
+    blocked = client.post("/login", data={"username": "admin", "password": password})
+    assert blocked.status_code == 429
+
+
+def test_login_redirects_only_to_local_paths(client, password):
     response = client.post(
-        "/api/auth/login",
-        json={"username": "admin", "password": "test-password-123"},
+        "/login", data={"username": "admin", "password": password, "next": "//evil.example/x"}, follow_redirects=False
     )
-    assert response.status_code == 200
-    assert response.json()["success"] is True
+    assert response.headers["location"] == "/"
 
 
-def _create_task(client: TestClient, *, title: str, task_type: str = "reference") -> int:
-    response = client.post(
-        "/api/tasks",
-        json={"task_type": task_type, "title": title, "description": "用于自动化测试"},
-    )
-    assert response.status_code == 200
-    return response.json()["data"]["id"]
+def test_cross_site_post_is_rejected(auth):
+    response = auth.post("/tasks/new", data={"title": "x", "task_type": "reference"}, headers={"Origin": "https://evil.example"})
+    assert response.status_code == 403
 
 
-def _upload_package(client: TestClient, task_id: int, zip_path: Path, filename: str | None = None):
-    with zip_path.open("rb") as handle:
-        return client.post(
-            f"/api/tasks/{task_id}/package",
-            files={"package_file": (filename or zip_path.name, handle, "application/zip")},
-        )
+def test_every_page_renders(auth, make_zip, upload):
+    upload(auth, "/tasks/new", make_zip(), data={"task_type": "reference"})
+    for url in ["/", "/tasks", "/tasks/new", "/tasks/1", "/tasks/1/prompt", "/tasks/1/result", "/tasks/1/report",
+                "/tasks/1/edit", "/knowledge", "/knowledge/new", "/templates", "/templates/new", "/templates/1", "/settings"]:
+        response = auth.get(url)
+        assert response.status_code == 200, url
+    assert auth.get("/tasks/999").status_code == 404
+    assert "任务不存在" in auth.get("/tasks/999").text
 
 
-def _build_variant_zip(
-    tmp_path: Path,
-    *,
-    removed_paths: tuple[str, ...] = (),
-    json_mutations: dict[str, Callable[[dict], dict]] | None = None,
-) -> Path:
-    sample_zip = SERVER_DIR / "sample_data" / "minimal_analysis_package.zip"
-    extract_dir = tmp_path / "analysis_package"
-    with zipfile.ZipFile(sample_zip) as archive:
-        archive.extractall(extract_dir)
-
-    for relative_path in removed_paths:
-        target = extract_dir / relative_path
-        if target.exists():
-            target.unlink()
-
-    for relative_path, mutate in (json_mutations or {}).items():
-        target = extract_dir / relative_path
-        payload = json.loads(target.read_text(encoding="utf-8"))
-        updated = mutate(payload)
-        target.write_text(json.dumps(updated, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    variant_name = "variant_" + "_".join(path.replace("/", "_") for path in removed_paths or ("full",))
-    variant_zip = tmp_path / f"{variant_name}.zip"
-    with zipfile.ZipFile(variant_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for file_path in sorted(extract_dir.rglob("*")):
-            if file_path.is_file():
-                archive.write(file_path, file_path.relative_to(extract_dir))
-    return variant_zip
+# ---------- 分析包 ----------
 
 
-def _assert_contains_all(text: str, markers: list[str]) -> None:
-    for marker in markers:
-        assert marker in text
+def test_create_task_with_package(auth, make_zip, upload):
+    response = upload(auth, "/tasks/new", make_zip(), data={"task_type": "reference"}, follow_redirects=False)
+    assert response.status_code == 303
+    page = auth.get(response.headers["location"])
+    assert "城市夜景参考" in page.text and "镜头" in page.text
+    with db_of(auth) as db:
+        task = db.get(Task, 1)
+        assert task.status == "package"
+        assert task.package.data.rhythm.shot_count == 3
+        frame = task.package.data.segments[0].primary.path
+    image = auth.get(f"/tasks/1/files/{task.package.uuid}/{frame}")
+    assert image.status_code == 200 and image.headers["content-type"] == "image/jpeg"
+    assert auth.get(f"/tasks/1/files/{task.package.uuid}/..%2F..%2F..%2Fzhishe.db").status_code == 404
 
 
-def test_full_workflow():
-    sample_zip = SERVER_DIR / "sample_data" / "minimal_analysis_package.zip"
-    with TestClient(app) as client:
-        _login(client)
-        task_id = _create_task(client, title="测试拆解任务主链路")
-
-        package_response = _upload_package(client, task_id, sample_zip, "minimal_analysis_package.zip")
-        assert package_response.status_code == 200
-        package_data = package_response.json()["data"]
-        assert package_data["segment_count"] == 3
-        assert package_data["diagnostics"]["can_generate_prompt"] is True
-        assert package_data["diagnostics"]["optional_checks"]["transcript"]["present"] is True
-        assert package_data["diagnostics"]["contract_validation"]["status"] == "warning"
-
-        prompt_response = client.post(f"/api/tasks/{task_id}/prompts")
-        assert prompt_response.status_code == 200
-        prompt_data = prompt_response.json()["data"]
-        assert "总体风格判断" in prompt_data["prompt_text"]
-        assert prompt_data["template_name"]
-        first_prompt_id = prompt_data["id"]
-
-        second_prompt_response = client.post(f"/api/tasks/{task_id}/prompts")
-        assert second_prompt_response.status_code == 200
-        second_prompt_id = second_prompt_response.json()["data"]["id"]
-        assert second_prompt_id != first_prompt_id
-
-        set_prompt_response = client.post(f"/api/tasks/{task_id}/prompts/{first_prompt_id}/set-current")
-        assert set_prompt_response.status_code == 200
-        assert set_prompt_response.json()["data"]["id"] == first_prompt_id
-
-        result_response = client.post(
-            f"/api/tasks/{task_id}/results",
-            json={
-                "source_model": "ChatGPT",
-                "source_note": "第一版拆解结果",
-                "content_text": "# 总体结论\n这是一支节奏清晰的城市感参考视频。\n\n# 风格标签\n城市夜景、人物背影、快慢结合。\n\n# 调色推测\n整体偏暖，阴影略带青色。\n\n# 剪辑结构分析\n开场快建环境，中段推进，结尾收束。\n\n# 片段拆解\n每段都围绕人物与环境关系展开。\n\n# 疑似 AI 生成片段提示\n暂无明显证据。\n\n# 仿拍方案\n先拍环境镜头，再拍人物推进，最后补特写。",
-            },
-        )
-        assert result_response.status_code == 200
-        first_result_id = result_response.json()["data"]["id"]
-        assert result_response.json()["data"]["source_note"] == "第一版拆解结果"
-
-        second_result_response = client.post(
-            f"/api/tasks/{task_id}/results",
-            json={
-                "source_model": "DeepSeek",
-                "source_note": "第二版修订",
-                "content_text": "# 总体结论\n第二版结果。\n\n# 风格标签\n城市夜景。\n\n# 调色推测\n暖色。\n\n# 剪辑结构分析\n三段式。\n\n# 片段拆解\n按节奏推进。\n\n# 疑似 AI 生成片段提示\n暂无。\n\n# 仿拍方案\n控制镜头长度。",
-            },
-        )
-        assert second_result_response.status_code == 200
-        second_result_id = second_result_response.json()["data"]["id"]
-
-        set_result_response = client.post(f"/api/tasks/{task_id}/results/{first_result_id}/set-current")
-        assert set_result_response.status_code == 200
-        assert set_result_response.json()["data"]["id"] == first_result_id
-
-        report_response = client.post(f"/api/tasks/{task_id}/report")
-        assert report_response.status_code == 200
-        report_data = report_response.json()["data"]
-        assert report_data["summary"]
-        assert report_data["result_id"] == first_result_id
-        assert report_data["result_source_model"] == "ChatGPT"
-        assert report_data["result_source_type"] == "paste"
-        first_report_id = report_data["id"]
-
-        set_result_response_back = client.post(f"/api/tasks/{task_id}/results/{second_result_id}/set-current")
-        assert set_result_response_back.status_code == 200
-
-        second_report_response = client.post(f"/api/tasks/{task_id}/report")
-        assert second_report_response.status_code == 200
-        second_report_data = second_report_response.json()["data"]
-        second_report_id = second_report_data["id"]
-        assert second_report_id != first_report_id
-        assert second_report_data["result_id"] == second_result_id
-        assert second_report_data["result_source_model"] == "DeepSeek"
-
-        set_report_response = client.post(f"/api/tasks/{task_id}/reports/{first_report_id}/set-current")
-        assert set_report_response.status_code == 200
-        assert set_report_response.json()["data"]["id"] == first_report_id
-
-        history_response = client.get("/api/tasks")
-        assert history_response.status_code == 200
-        assert len(history_response.json()["data"]) >= 1
-
-        knowledge_response = client.get("/api/knowledge-items")
-        assert knowledge_response.status_code == 200
-        assert len(knowledge_response.json()["data"]) >= 5
+def test_package_type_mismatch_is_noted(auth, make_zip, upload):
+    auth.post("/tasks/new", data={"title": "我的视频", "task_type": "improve"})
+    upload(auth, "/tasks/1/package", make_zip(TaskType.REFERENCE))
+    with db_of(auth) as db:
+        assert any("拆解参考视频" in notice for notice in db.get(Task, 1).package.notices)
 
 
-def test_login_page_uses_relative_stylesheet():
-    with TestClient(app) as client:
-        response = client.get("/login")
-        assert response.status_code == 200
-        assert '/static/styles.css?v=' in response.text
-        assert 'http://testserver/static/styles.css' not in response.text
+def test_rejects_bad_packages(auth, make_zip, tmp_path, upload):
+    auth.post("/tasks/new", data={"title": "坏包", "task_type": "reference"})
+
+    not_zip = tmp_path / "x.zip"
+    not_zip.write_bytes(b"hello")
+    response = upload(auth, "/tasks/1/package", not_zip)
+    assert response.status_code == 422 and "不是有效的 ZIP" in response.text
+
+    old = tmp_path / "old.zip"
+    with zipfile.ZipFile(old, "w") as archive:
+        archive.writestr("manifest.json", "{}")
+    assert "没有 package.json" in upload(auth, "/tasks/1/package", old).text
+
+    good = make_zip()
+    broken = tmp_path / "broken.zip"
+    with zipfile.ZipFile(good) as src, zipfile.ZipFile(broken, "w") as dst:
+        for info in src.infolist():
+            if info.filename != "contact_sheet.jpg":
+                dst.writestr(info, src.read(info))
+    response = upload(auth, "/tasks/1/package", broken)
+    assert "找不到 contact_sheet.jpg" in response.text
+
+    with zipfile.ZipFile(good) as src:
+        manifest = json.loads(src.read("package.json"))
+    manifest["contract_version"] = "zhishe-package/1"
+    stale = tmp_path / "stale.zip"
+    with zipfile.ZipFile(stale, "w") as archive:
+        archive.writestr("package.json", json.dumps(manifest))
+    assert "版本不受支持" in upload(auth, "/tasks/1/package", stale).text
+
+    with db_of(auth) as db:
+        assert db.get(Task, 1).packages == []
 
 
-def test_package_without_transcript_degrades_but_prompt_still_works(tmp_path: Path):
-    variant_zip = _build_variant_zip(tmp_path, removed_paths=("transcript.txt",))
-    with TestClient(app) as client:
-        _login(client)
-        task_id = _create_task(client, title="测试缺 transcript")
-
-        package_response = _upload_package(client, task_id, variant_zip, "missing_transcript.zip")
-        assert package_response.status_code == 200
-        package_data = package_response.json()["data"]
-        assert package_data["diagnostics"]["optional_checks"]["transcript"]["present"] is False
-        assert package_data["diagnostics"]["can_generate_prompt"] is True
-
-        prompt_response = client.post(f"/api/tasks/{task_id}/prompts")
-        assert prompt_response.status_code == 200
-        assert prompt_response.json()["data"]["prompt_text"]
+def test_upload_size_limit(auth, tmp_path, upload):
+    big = tmp_path / "big.zip"
+    big.write_bytes(b"0" * (8 * 1024 * 1024))
+    auth.post("/tasks/new", data={"title": "大文件", "task_type": "reference"})
+    assert upload(auth, "/tasks/1/package", big).status_code == 413
 
 
-def test_package_without_segments_degrades_but_prompt_still_works(tmp_path: Path):
-    variant_zip = _build_variant_zip(tmp_path, removed_paths=("segments.json",))
-    with TestClient(app) as client:
-        _login(client)
-        task_id = _create_task(client, title="测试缺 segments")
-
-        package_response = _upload_package(client, task_id, variant_zip, "missing_segments.zip")
-        assert package_response.status_code == 200
-        package_data = package_response.json()["data"]
-        assert package_data["diagnostics"]["optional_checks"]["segments"]["present"] is False
-        assert package_data["diagnostics"]["can_generate_prompt"] is True
-
-        prompt_response = client.post(f"/api/tasks/{task_id}/prompts")
-        assert prompt_response.status_code == 200
-        assert prompt_response.json()["data"]["prompt_text"]
+def test_zip_with_folder_prefix_is_accepted(auth, make_zip, tmp_path, upload):
+    flat = make_zip()
+    nested = tmp_path / "nested.zip"
+    with zipfile.ZipFile(flat) as src, zipfile.ZipFile(nested, "w") as dst:
+        for info in src.infolist():
+            dst.writestr("城市夜景_分析包/" + info.filename, src.read(info))
+        dst.writestr("__MACOSX/._package.json", b"junk")
+    response = upload(auth, "/tasks/new", nested, data={"task_type": "reference"}, follow_redirects=False)
+    assert response.status_code == 303
 
 
-def test_invalid_contract_returns_structured_api_error(tmp_path: Path):
-    variant_zip = _build_variant_zip(
-        tmp_path,
-        json_mutations={
-            "metadata.json": lambda payload: {**payload, "segment_count": 99},
-        },
-    )
-    with TestClient(app) as client:
-        _login(client)
-        task_id = _create_task(client, title="测试契约错误")
-
-        response = _upload_package(client, task_id, variant_zip, "invalid_contract.zip")
-        assert response.status_code == 422
-        payload = response.json()["detail"]
-        assert payload["code"] == "PACKAGE_CONTRACT_INVALID"
-        assert payload["title"] == "分析包没有通过本地预处理包契约校验"
-        assert any("metadata.segment_count" in issue for issue in payload["issues"])
+# ---------- Prompt ----------
 
 
-def test_package_precheck_api_returns_summary_without_creating_task():
-    sample_zip = SERVER_DIR / "sample_data" / "minimal_analysis_package.zip"
-    with TestClient(app) as client:
-        _login(client)
-        before_count = len(client.get("/api/tasks").json()["data"])
+def test_generate_prompt_and_attachments(auth, make_zip, upload):
+    upload(auth, "/tasks/new", make_zip(segment_count=12), data={"task_type": "reference", "description": "想学夜景调色"})
+    response = auth.post("/tasks/1/prompt", data={}, follow_redirects=False)
+    assert response.status_code == 303
+    with db_of(auth) as db:
+        task = db.get(Task, 1)
+        prompt = task.current_prompt
+        assert task.status == "prompt"
+        assert prompt.version == 1 and prompt.template_key == "reference_default"
+        assert len(prompt.attachments) == 9  # 联系表 + 8 张代表帧
+        assert "想学夜景调色" in prompt.body
+        assert "```json" in prompt.body and "## 片段拆解" in prompt.body
+        assert "{{" not in prompt.body and "\n\n\n" not in prompt.body
+        prompt_id = prompt.id
+    bundle = auth.get(f"/tasks/1/prompts/{prompt_id}/attachments.zip")
+    names = zipfile.ZipFile(io.BytesIO(bundle.content)).namelist()
+    assert "prompt.md" in names and "contact_sheet.jpg" in names and len(names) == 10
+    page = auth.get("/tasks/1/prompt")
+    assert "复制 Prompt" in page.text and "mark-circle" in page.text
 
-        with sample_zip.open("rb") as handle:
-            response = client.post(
-                "/api/packages/precheck",
-                files={"package_file": ("minimal_analysis_package.zip", handle, "application/zip")},
-            )
-
-        assert response.status_code == 200
-        payload = response.json()["data"]
-        assert payload["package_name"]
-        assert payload["diagnostics"]["can_import"] is True
-        assert payload["diagnostics"]["contract_validation"]["status"] == "warning"
-
-        after_count = len(client.get("/api/tasks").json()["data"])
-        assert after_count == before_count
-
-
-def test_upload_failure_page_shows_structured_package_error(tmp_path: Path):
-    variant_zip = _build_variant_zip(
-        tmp_path,
-        json_mutations={
-            "metadata.json": lambda payload: {**payload, "segment_count": 99},
-        },
-    )
-    with TestClient(app) as client:
-        _login(client)
-        task_id = _create_task(client, title="测试页面失败提示")
-
-        with variant_zip.open("rb") as handle:
-            response = client.post(
-                f"/tasks/{task_id}/package",
-                files={"package_file": ("invalid_contract.zip", handle, "application/zip")},
-            )
-        assert response.status_code == 200
-        _assert_contains_all(
-            response.text,
-            [
-                "PACKAGE_CONTRACT_INVALID",
-                "分析包没有通过本地预处理包契约校验",
-                "优先这样修",
-                "metadata.segment_count",
-            ],
-        )
+    auth.post("/tasks/1/prompt", data={})
+    with db_of(auth) as db:
+        assert [p.version for p in db.get(Task, 1).prompts] == [1, 2]
+    auth.post(f"/tasks/1/prompts/{prompt_id}/current")
+    with db_of(auth) as db:
+        assert db.get(Task, 1).current_prompt.version == 1
 
 
-def test_new_task_submit_invalid_package_stays_on_form_without_creating_task(tmp_path: Path):
-    variant_zip = _build_variant_zip(
-        tmp_path,
-        json_mutations={
-            "metadata.json": lambda payload: {**payload, "segment_count": 99},
-        },
-    )
-    with TestClient(app) as client:
-        _login(client)
-        before_count = len(client.get("/api/tasks").json()["data"])
-
-        with variant_zip.open("rb") as handle:
-            response = client.post(
-                "/tasks/new",
-                data={
-                    "task_type": "reference",
-                    "title": "precheck failure task",
-                    "description": "keep this description",
-                },
-                files={"package_file": ("invalid_contract.zip", handle, "application/zip")},
-            )
-
-        assert response.status_code == 200
-        _assert_contains_all(
-            response.text,
-            [
-                "New Analysis",
-                "PACKAGE_CONTRACT_INVALID",
-                'value="precheck failure task"',
-                "keep this description",
-            ],
-        )
-
-        after_count = len(client.get("/api/tasks").json()["data"])
-        assert after_count == before_count
+def test_prompt_needs_package(auth):
+    auth.post("/tasks/new", data={"title": "空任务", "task_type": "improve"})
+    auth.post("/tasks/1/prompt", data={})
+    with db_of(auth) as db:
+        assert db.get(Task, 1).prompts == []
 
 
-def test_page_regression_main_workflow_pages():
-    sample_zip = SERVER_DIR / "sample_data" / "minimal_analysis_package.zip"
-    with TestClient(app) as client:
-        login_page = client.get("/login")
-        assert login_page.status_code == 200
-        _assert_contains_all(login_page.text, ["auth-panel", 'name="username"', 'name="password"'])
+def test_custom_template(auth, make_zip, upload):
+    body = "请分析《{{ task.title }}》，共 {{ segments|length }} 段。\n{{ output_format }}"
+    preview = auth.post("/templates/new", data={"action": "preview", "name": "简版", "task_type": "improve", "body": body})
+    assert "请分析《示例任务" in preview.text
+    bad = auth.post("/templates/new", data={"name": "坏的", "task_type": "improve", "body": "{{ nope }}"})
+    assert bad.status_code == 422 and "模板渲染失败" in bad.text
+    sandbox = auth.post("/templates/new", data={"name": "越权", "task_type": "improve", "body": "{{ ''.__class__.__mro__ }}"})
+    assert sandbox.status_code == 422
 
-        _login(client)
-        task_id = _create_task(client, title="测试页面级回归")
-        package_response = _upload_package(client, task_id, sample_zip, "minimal_analysis_package.zip")
-        assert package_response.status_code == 200
-        client.post(f"/api/tasks/{task_id}/prompts")
-        client.post(
-            f"/api/tasks/{task_id}/results",
-            json={
-                "source_model": "ChatGPT",
-                "source_note": "页面测试样本",
-                "content_text": "# 总体结论\n页面测试样本。\n\n# 风格标签\n样本。\n\n# 调色推测\n样本。\n\n# 剪辑结构分析\n样本。\n\n# 片段拆解\n样本。\n\n# 疑似 AI 生成片段提示\n样本。\n\n# 仿拍方案\n样本。",
-            },
-        )
-        client.post(f"/api/tasks/{task_id}/report")
+    saved = auth.post("/templates/new", data={"name": "简版", "task_type": "improve", "body": body, "follow_ups": "- 再细一点\n"},
+                      follow_redirects=False)
+    assert saved.status_code == 303
+    with db_of(auth) as db:
+        template = db.scalar(select(PromptTemplate).where(PromptTemplate.source == "user"))
+        assert template.follow_ups == ["再细一点"]
+    auth.post(f"/templates/{template.id}/default")
 
-        new_task_page = client.get("/tasks/new")
-        assert new_task_page.status_code == 200
-        _assert_contains_all(
-            new_task_page.text,
-            ["New Analysis", 'name="package_file"', "当前契约严格检查", "task_manifest.json"],
-        )
+    upload(auth, "/tasks/new", make_zip(TaskType.IMPROVE), data={"task_type": "improve"})
+    auth.post("/tasks/1/prompt", data={})
+    with db_of(auth) as db:
+        assert db.get(Task, 1).current_prompt.body.startswith("请分析《城市夜景参考》，共 3 段。")
 
-        detail_page = client.get(f"/tasks/{task_id}")
-        assert detail_page.status_code == 200
-        _assert_contains_all(
-            detail_page.text,
-            [f"Task #{task_id}", "导入诊断", "本地预处理包契约校验", "文件索引"],
-        )
+    builtin = auth.post("/templates/1", data={"name": "改内置", "task_type": "reference", "body": "x"}, follow_redirects=False)
+    assert builtin.headers["location"] == "/templates/new?copy=1"
 
-        prompt_page = client.get(f"/tasks/{task_id}/prompt")
-        assert prompt_page.status_code == 200
-        _assert_contains_all(
-            prompt_page.text,
-            ["Prompt Workbench", "当前系统 Prompt", "本轮生成依据", "知识库引用"],
-        )
 
-        fillback_page = client.get(f"/tasks/{task_id}/fillback")
-        assert fillback_page.status_code == 200
-        _assert_contains_all(
-            fillback_page.text,
-            ["Result Backfill", "上传结果文件", "建议回填结构", "结果历史"],
-        )
+# ---------- 回填与报告 ----------
 
-        report_page = client.get(f"/tasks/{task_id}/report")
-        assert report_page.status_code == 200
-        _assert_contains_all(
-            report_page.text,
-            ["Final Report", "报告来源", "报告历史", "原始分析内容"],
-        )
+
+def _answer(task_type: TaskType) -> str:
+    payload = json.dumps(JSON_EXAMPLES[task_type], ensure_ascii=False, indent=2)
+    return f"## 总体判断\n这是正文。\n\n```json\n{payload}\n```"
+
+
+def test_fillback_json_to_report(auth, make_zip, upload):
+    upload(auth, "/tasks/new", make_zip(TaskType.IMPROVE), data={"task_type": "improve"})
+    auth.post("/tasks/1/prompt", data={})
+    response = auth.post("/tasks/1/result", data={"raw_text": _answer(TaskType.IMPROVE), "source_model": "ChatGPT"},
+                         follow_redirects=False)
+    assert response.headers["location"] == "/tasks/1/report"
+    with db_of(auth) as db:
+        task = db.get(Task, 1)
+        result = task.current_result
+        assert task.status == "result" and result.parse_method == "json"
+        assert "概括这支视频的标签" in task.tags
+        result_id = result.id
+    report = auth.get("/tasks/1/report")
+    assert "必须改" in report.text and "mark-cross" in report.text and "怎么改" in report.text
+    exported = auth.get(f"/tasks/1/results/{result_id}/report.md").text
+    assert exported.startswith("# 城市夜景参考") and "## 必须改" in exported and "```json" not in exported
+
+
+def test_fillback_headings_and_file_upload(auth):
+    auth.post("/tasks/new", data={"title": "参考片", "task_type": "reference"})
+    text = "# 1. 总体结论\n很好看。\n\n**风格标签**：夜景、赛博朋克、慢门\n\n## 调色推测\n偏青橙。\n\n## 片段拆解\n- 0:00-0:03 开场"
+    response = auth.post("/tasks/1/result", data={"raw_text": ""}, files={"file": ("answer.md", text.encode("gb18030"), "text/markdown")},
+                         follow_redirects=False)
+    assert response.status_code == 303
+    with db_of(auth) as db:
+        result = db.get(Task, 1).current_result
+        assert result.parse_method == "headings"
+        assert set(result.structured["sections"]) >= {"summary", "style_tags", "color", "segments"}
+        assert {"夜景", "赛博朋克", "慢门"} <= set(db.get(Task, 1).tags)
+
+
+def test_fillback_rejects_empty(auth):
+    auth.post("/tasks/new", data={"title": "空", "task_type": "reference"})
+    assert auth.post("/tasks/1/result", data={"raw_text": "   "}).status_code == 422
+
+
+def test_parse_result_variants():
+    raw = parse_result("随便聊聊，没有结构。", TaskType.REFERENCE)
+    assert raw["method"] == "raw" and raw["sections"] == {}
+    broken_json = '回答\n```json\n{"summary": "好", "must_fix": [{"problem": "太长",}], "editing": ["剪短"]\n```'
+    repaired = parse_result(broken_json, TaskType.IMPROVE)
+    assert repaired["method"] == "json" and repaired["sections"]["must_fix"][0]["problem"] == "太长"
+    assert parse_result(_answer(TaskType.REFERENCE), TaskType.REFERENCE)["detected_type"] == "reference"
+
+
+def test_report_to_knowledge_and_search(auth, make_zip, upload):
+    upload(auth, "/tasks/new", make_zip(), data={"task_type": "reference"})
+    auth.post("/tasks/1/result", data={"raw_text": _answer(TaskType.REFERENCE)})
+    form = auth.get("/tasks/1/report/to-knowledge")
+    assert "城市夜景参考 · 经验" in form.text
+    saved = auth.post("/knowledge/new", data={"title": "夜景青橙调色", "category": "调色", "tags": "夜景、青橙",
+                                              "body_md": "高光偏橙，阴影偏青。", "applies_to": ["reference"], "task_id": "1"},
+                      follow_redirects=False)
+    assert saved.status_code == 303
+    assert "夜景青橙调色" in auth.get("/knowledge?q=青橙").text
+    assert "夜景青橙调色" in auth.get("/knowledge?q=阴影偏青").text
+    assert "夜景青橙调色" not in auth.get("/knowledge?q=完全无关的词").text
+    assert "城市夜景参考" in auth.get("/tasks?q=城市夜景").text
+    assert "城市夜景参考" in auth.get("/tasks?tag=标签1").text
+
+
+def test_builtin_knowledge_is_read_only(auth):
+    with db_of(auth) as db:
+        item = db.scalar(select(KnowledgeItem).where(KnowledgeItem.source == "repo"))
+    auth.post(f"/knowledge/{item.id}/delete")
+    with db_of(auth) as db:
+        assert db.get(KnowledgeItem, item.id) is not None
+
+
+# ---------- API 与设置 ----------
+
+
+def test_api_token_upload(auth, make_zip, upload):
+    page = auth.post("/settings/tokens", data={"name": "书房电脑"})
+    token = page.text.split("--token ")[1].split("<")[0].strip()
+    assert token.startswith("zs_")
+    api = TestClient(auth.app)
+    assert api.get("/api/me").status_code == 401
+    headers = {"Authorization": f"Bearer {token}"}
+    assert api.get("/api/me", headers=headers).json()["username"] == "admin"
+
+    response = upload(api, "/api/packages", make_zip(), data={"task_type": "reference", "title": "API 上传"}, headers=headers)
+    assert response.status_code == 201
+    assert response.json()["path"] == "/tasks/1"
+    again = upload(api, "/api/packages", make_zip(), data={"task_id": "1"}, headers=headers)
+    assert again.status_code == 201
+    with db_of(auth) as db:
+        task = db.get(Task, 1)
+        assert task.title == "API 上传" and len(task.packages) == 2
+
+    bad = upload(api, "/api/packages", make_zip(mutate=lambda p: p.model_copy(update={"contact_sheet": "missing.jpg"})),
+                 headers=headers)
+    assert bad.status_code == 422 and bad.json()["detail"]["issues"]
+    with db_of(auth) as db:
+        assert db.scalar(select(Task).where(Task.id == 2)) is None
+
+    with db_of(auth) as db:
+        token_id = db.scalar(select(ApiToken.id))
+    auth.post(f"/settings/tokens/{token_id}/revoke")
+    assert api.get("/api/me", headers=headers).status_code == 401
+
+
+def test_change_password_logs_out_other_sessions(auth, app, password):
+    other = TestClient(app)
+    other.post("/login", data={"username": "admin", "password": password})
+    assert other.get("/settings").status_code == 200
+    weak = auth.post("/settings/password", data={"current": password, "new": "short", "confirm": "short"})
+    assert weak.status_code == 422
+    auth.post("/settings/password", data={"current": password, "new": "a-much-better-pass", "confirm": "a-much-better-pass"})
+    assert auth.get("/settings").status_code == 200
+    assert other.get("/settings", follow_redirects=False).status_code == 303
+
+
+def test_backup_and_cleanup(auth, make_zip, settings, upload):
+    upload(auth, "/tasks/new", make_zip(), data={"task_type": "reference"})
+    backup = auth.get("/settings/backup.zip")
+    names = zipfile.ZipFile(io.BytesIO(backup.content)).namelist()
+    assert "zhishe.db" in names and any(name.startswith("tasks/1/packages/") for name in names)
+    assert not list(settings.tmp_dir.glob("*.db"))
+
+    auth.post("/settings/cleanup", data={"days": "30"})
+    with db_of(auth) as db:
+        assert db.get(Task, 1) is not None
+    auth.post("/tasks/1/delete")
+    with db_of(auth) as db:
+        assert db.get(Task, 1) is None
+    assert not (settings.tasks_dir / "1").exists()
+
+
+def test_restart_keeps_data(settings, make_zip, upload, password):
+    with TestClient(create_app(settings)) as first:
+        first.post("/login", data={"username": "admin", "password": password})
+        upload(first, "/tasks/new", make_zip(), data={"task_type": "reference"})
+    with TestClient(create_app(settings)) as second:
+        second.post("/login", data={"username": "admin", "password": password})
+        assert "城市夜景参考" in second.get("/tasks").text
