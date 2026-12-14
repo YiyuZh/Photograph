@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from zhishe_contract import AnalysisPackage, TaskType
-from zhishe_contract.describe import METRIC_NOTE, color_text, rhythm_text, segment_lines, video_facts
+from zhishe_contract.describe import METRIC_NOTE, audio_text, color_text, rhythm_text, segment_lines, video_facts
 from zhishe_contract.samples import sample_package
 
 from app.db import utcnow
@@ -34,12 +34,14 @@ TEMPLATE_VARIABLES = {
     "video_facts": "视频基础信息，列表",
     "rhythm": "镜头节奏统计",
     "color": "整体色彩测量",
+    "audio": "音轨响度与踩点统计，没有音轨时为空",
     "metric_note": "指标含义说明",
-    "segments": "逐镜头的时间和画面指标，列表",
+    "segments": "逐镜头的时间、画面指标与运镜幅度，列表",
     "transcript": "字幕/口播文本，没有时为空",
+    "reference": "关联的参考视频对标基准（优化任务可选），含 title/rhythm/color/summary 等",
     "knowledge": "引用的知识条目，列表，每项有 title 和 body",
     "attachments": "建议随 Prompt 上传的图片文件名，列表",
-    "output_format": "要求模型使用的输出结构（含末尾 JSON）",
+    "output_format": "要求模型使用的单遍结构化 Markdown 输出格式",
 }
 
 
@@ -141,13 +143,55 @@ def preview_template(body: str, task_type: str) -> str:
 # ---------- 生成 ----------
 
 
-def pick_attachments(package: AnalysisPackage) -> list[str]:
-    """联系表 + 最多 8 张代表帧（镜头多时均匀抽样）。"""
-    primaries = [segment.primary.path for segment in package.segments]
-    if len(primaries) > MAX_ATTACHED_KEYFRAMES:
-        step = (len(primaries) - 1) / (MAX_ATTACHED_KEYFRAMES - 1)
-        primaries = [primaries[round(i * step)] for i in range(MAX_ATTACHED_KEYFRAMES)]
-    return [package.contact_sheet, *primaries]
+def pick_attachments(package: AnalysisPackage, selected_frames: list[str] | None = None) -> list[str]:
+    """联系表 + 关键帧：若用户在看片台手动圈选了帧则按圈选发送，否则从全部关键帧（含长镜头子帧）均匀抽样最多 8 张。"""
+    all_paths = [kf.path for _, kf, _ in package.all_keyframes()]
+    valid_set = set(all_paths)
+    if selected_frames:
+        chosen = []
+        for path in selected_frames:
+            if path in valid_set and path not in chosen:
+                chosen.append(path)
+        if chosen:
+            return [package.contact_sheet, *chosen]
+    picked = list(all_paths)
+    if len(picked) > MAX_ATTACHED_KEYFRAMES:
+        step = (len(picked) - 1) / (MAX_ATTACHED_KEYFRAMES - 1)
+        picked = [picked[round(i * step)] for i in range(MAX_ATTACHED_KEYFRAMES)]
+    return [package.contact_sheet, *picked]
+
+
+def _reference_context(task: Task) -> dict[str, Any] | None:
+    ref = task.reference_task
+    if ref is None:
+        return None
+    ctx: dict[str, Any] = {
+        "title": ref.title,
+        "tags": list(ref.tags),
+        "rhythm": "",
+        "color": "",
+        "audio": "",
+        "summary": "",
+        "color_style": "",
+        "structure": "",
+    }
+    if ref.package is not None:
+        data = ref.package.data
+        ctx["rhythm"] = rhythm_text(data.rhythm)
+        ctx["color"] = color_text(data.color)
+        ctx["audio"] = audio_text(data.audio_summary, data.rhythm.shot_count)
+    if ref.current_result is not None:
+        sections = ref.current_result.structured.get("sections", {})
+        if isinstance(sections.get("summary"), str):
+            ctx["summary"] = _compact(sections["summary"], 400)
+        color_sec = sections.get("color")
+        if isinstance(color_sec, dict) and color_sec.get("style"):
+            ctx["color_style"] = str(color_sec["style"])
+        elif isinstance(color_sec, str):
+            ctx["color_style"] = _compact(color_sec, 240)
+        if isinstance(sections.get("structure"), str):
+            ctx["structure"] = _compact(sections["structure"], 320)
+    return ctx
 
 
 def _trim_transcript(text: str | None) -> str:
@@ -166,9 +210,11 @@ def _context(task: Task, package: AnalysisPackage, transcript: str, items: list[
         "video_facts": video_facts(package.video),
         "rhythm": rhythm_text(package.rhythm),
         "color": color_text(package.color),
+        "audio": audio_text(package.audio_summary, package.rhythm.shot_count),
         "metric_note": METRIC_NOTE,
         "segments": segment_lines(package, limit=40),
         "transcript": _trim_transcript(transcript),
+        "reference": _reference_context(task),
         "knowledge": [{"title": item.title, "body": _compact(item.body_md)} for item in items],
         "attachments": [Path(name).name for name in attachments],
         "output_format": output_format(TaskType(task.task_type)),
@@ -180,7 +226,12 @@ def _compact(markdown: str, limit: int = 600) -> str:
     return text if len(text) <= limit else text[:limit].rstrip() + "……"
 
 
-def generate_prompt(db: Session, task: Task, template_key: str | None = None) -> Prompt:
+def generate_prompt(
+    db: Session,
+    task: Task,
+    template_key: str | None = None,
+    knowledge_ids: list[int] | None = None,
+) -> Prompt:
     package_row = task.package
     if package_row is None:
         raise ValueError("先导入分析包，再生成 Prompt")
@@ -190,8 +241,15 @@ def generate_prompt(db: Session, task: Task, template_key: str | None = None) ->
             raise ValueError("模板不存在或与任务类型不符")
     else:
         template = default_template(db, task.type)
-    items = knowledge_service.select_for_task(db, task) if get_setting(db, "knowledge_in_prompt") else []
-    attachments = pick_attachments(package_row.data)
+    if knowledge_ids is not None:
+        selected_map = {
+            item.id: item
+            for item in db.scalars(select(KnowledgeItem).where(KnowledgeItem.id.in_(knowledge_ids)))
+        }
+        items = [selected_map[kid] for kid in knowledge_ids if kid in selected_map]
+    else:
+        items = knowledge_service.select_for_task(db, task) if get_setting(db, "knowledge_in_prompt") else []
+    attachments = pick_attachments(package_row.data, package_row.selected_frames)
     body = _render(template.body, _context(task, package_row.data, package_row.transcript or "", items, attachments))
 
     for prompt in task.prompts:

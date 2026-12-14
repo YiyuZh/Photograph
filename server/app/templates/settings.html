@@ -22,13 +22,14 @@
         <span><strong>{{ token.name }}</strong> <span class="mono muted small">{{ token.prefix }}…</span><br>
           <span class="muted small">创建于 {{ token.created_at|localtime }}{% if token.last_used_at %} · 最近使用 {{ token.last_used_at|localtime }}{% endif %}{% if token.revoked_at %} · 已撤销{% endif %}</span></span>
         {% if not token.revoked_at %}
-        <form class="inline" method="post" action="/settings/tokens/{{ token.id }}/revoke" data-confirm="撤销后使用这个令牌的电脑将无法上传，确定吗？"><button class="btn btn-sm btn-danger" type="submit">撤销</button></form>
+        <form class="inline" method="post" action="/settings/tokens/{{ token.id }}/revoke" data-confirm="撤销后使用这个令牌的电脑将无法上传，确定吗？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-danger" type="submit">撤销</button></form>
         {% endif %}
       </li>
       {% endfor %}
     </ul>
     {% endif %}
     <form class="row" method="post" action="/settings/tokens">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input class="input" name="name" placeholder="这台电脑的名字，例如 书房台式机" maxlength="64" style="flex:1 1 220px;width:auto">
       <button class="btn btn-primary" type="submit">{{ icon("key", "icon-sm") }}生成令牌</button>
     </form>
@@ -37,6 +38,7 @@
   <section class="print">
     <div class="print-head"><h2>偏好</h2></div>
     <form method="post" action="/settings/preferences">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field">
         <span class="field-label">新建任务时默认的类型</span>
         <div class="checks">
@@ -55,6 +57,7 @@
   <section class="print">
     <div class="print-head"><h2>修改密码</h2></div>
     <form method="post" action="/settings/password">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if password_error %}<div class="notice notice-error" role="alert" style="margin-bottom:14px">{{ icon("alert") }}<div>{{ password_error }}</div></div>{% endif %}
       <div class="field"><label for="current">当前密码</label><input class="input" id="current" name="current" type="password" autocomplete="current-password" required></div>
       <div class="grid-2">
@@ -72,6 +75,7 @@
       <a class="btn" href="/settings/backup.zip">{{ icon("download", "icon-sm") }}下载备份</a>
     </div>
     <form class="spread" method="post" action="/settings/cleanup" data-confirm="会永久删除这些任务及其文件，确定吗？">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="row">删除超过<input class="input" name="days" type="number" min="1" value="180" style="width:90px">天没有更新的任务</label>
       <button class="btn btn-danger" type="submit">{{ icon("trash", "icon-sm") }}清理</button>
     </form>

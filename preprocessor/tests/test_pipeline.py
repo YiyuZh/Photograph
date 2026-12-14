@@ -4,11 +4,14 @@ import json
 import zipfile
 
 import httpx
+import numpy as np
 import pytest
+from PIL import Image
 from typer.testing import CliRunner
 
 from zhishe_contract import TaskType, load_package_dir
 from zhishe_preprocessor.cli import app
+from zhishe_preprocessor.frames import tone_map_hdr_array
 from zhishe_preprocessor.pipeline import BuildOptions, build_package
 from zhishe_preprocessor.probe import probe_video
 from zhishe_preprocessor.scenes import detect_shots
@@ -50,6 +53,10 @@ def test_build_package_writes_a_valid_package(three_shot_video, tmp_path):
     first, second, third = (segment.primary.metrics for segment in package.segments)
     assert first.warmth > 10 > -10 > second.warmth  # 红色镜头偏暖，蓝色镜头偏冷
     assert third.tint < -10  # 绿色镜头偏绿
+    assert first.exposure_zones is not None
+    assert first.exposure_zones.shadows + first.exposure_zones.midtones + first.exposure_zones.highlights == pytest.approx(100.0, abs=0.2)
+    assert package.segments[0].motion is not None and package.segments[0].motion.magnitude > 0
+    assert package.audio_summary is not None and package.audio_summary.rms_dbfs > -30
     assert package.segments[0].primary.metrics.palette[0].hex.startswith("#")
     assert (out / "contact_sheet.jpg").stat().st_size > 1000
     assert "## 镜头节奏" in (out / "summary.md").read_text(encoding="utf-8")
@@ -125,3 +132,65 @@ def test_cli_build_without_upload(three_shot_video, tmp_path, monkeypatch):
     outcome = CliRunner().invoke(app, ["build", str(three_shot_video), "--type", "improve", "--out", str(out)])
     assert outcome.exit_code == 0, outcome.output
     assert json.loads((out / "package.json").read_text(encoding="utf-8"))["task_type"] == "improve"
+
+
+def test_rotated_video_keeps_correct_upright_orientation(tmp_path, video_factory):
+    video = video_factory(
+        tmp_path / "rot_stripe.mp4",
+        [(30, 30, 30)],
+        seconds_per_shot=1,
+        audio=False,
+        rotation=-90,
+        moving=False,
+        left_stripe=(240, 20, 20),
+    )
+    out = tmp_path / "rot_pkg"
+    result = build_package(video, BuildOptions(out_dir=out, make_zip=False))
+    img = np.asarray(Image.open(out / result.package.segments[0].primary.path))
+    assert img.shape[0] > img.shape[1]  # 竖屏
+    assert img[:30, :, 0].mean() > 180 and img[-30:, :, 0].mean() < 80  # 左侧红条顺时针90°后应位于顶部
+
+
+def test_static_video_motion_and_long_shot_multi_keyframes(tmp_path, video_factory):
+    video = video_factory(
+        tmp_path / "long_static.mp4",
+        [(90, 110, 130)],
+        seconds_per_shot=10.0,
+        fps=15,
+        audio=False,
+        moving=False,
+    )
+    out = tmp_path / "long_pkg"
+    result = build_package(video, BuildOptions(out_dir=out, make_zip=False))
+    seg = result.package.segments[0]
+    assert len(seg.keyframes) == 2  # 10s 单镜头分成 2 个槽位
+    assert len(result.package.all_keyframes()) == 2
+    assert seg.motion is not None and seg.motion.level == "static"
+    assert result.package.audio_summary is None
+
+
+def test_audio_beats_align_with_cuts(tmp_path, video_factory):
+    video = video_factory(
+        tmp_path / "beats.mp4",
+        [(200, 60, 40), (30, 60, 200), (60, 170, 80)],
+        seconds_per_shot=2.0,
+        audio=True,
+        audio_beats=[2.0, 4.0],
+    )
+    out = tmp_path / "beat_pkg"
+    result = build_package(video, BuildOptions(out_dir=out, make_zip=False))
+    audio = result.package.audio_summary
+    assert audio is not None
+    assert audio.beat_count >= 2
+    assert audio.cuts_on_beat >= 1
+    assert audio.beat_alignment is not None and audio.beat_alignment >= 50.0
+
+
+@pytest.mark.parametrize("transfer", ["smpte2084", "arib-std-b67"])
+def test_hdr_tone_map_produces_monotone_sdr(transfer):
+    ramp = np.linspace(0.05, 0.9, 6, dtype=np.float32)
+    rgb = np.stack([ramp, ramp, ramp], axis=-1)[None, :, :]
+    mapped = tone_map_hdr_array(rgb, transfer)[0, :, 0]
+    assert mapped.dtype == np.uint8
+    assert mapped[0] < mapped[2] < mapped[-1]
+    assert mapped[-1] <= 255 and mapped[0] >= 0

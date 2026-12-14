@@ -7,6 +7,7 @@
 {% set max_mb = request.app.state.settings.max_upload_mb %}
 {% if not package %}
 <form class="print" method="post" action="/tasks/{{ task.id }}/package" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label class="dropzone">
     {{ icon("upload") }}
     <strong>拖入分析包 ZIP，或点击选择</strong>
@@ -34,24 +35,42 @@
   <span class="muted small">{{ package.original_name }} · {{ package.size_bytes|filesize }} · {{ package.created_at|localtime }}</span>
 </div>
 
-{% set picked = data.segments|selectattr("primary.path", "in", chosen)|list %}
-{% set partial = picked|length < data.segments|length %}
+{% if task.packages|length > 1 %}
+<div class="pkg-versions">
+  <span class="small muted">分析包版本</span>
+  {% for item in task.packages %}
+  <a class="chip{{ ' is-active' if item.id == package.id }}" href="/tasks/{{ task.id }}?pkg={{ item.id }}">v{{ loop.index }}{{ "（当前）" if loop.last }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% set selected_count = all_frames|selectattr("1.path", "in", chosen)|list|length %}
+{% set partial = is_manual_selection or (selected_count < all_frames|length) %}
 <div class="section-title is-first">
   <h2>镜头</h2>
-  {% if partial %}
-  <span class="contact-legend"><i></i>{{ "随当前 Prompt 发送" if task.current_prompt else "生成 Prompt 时随附" }}（{{ picked|length }} 张）</span>
-  {% else %}
-  <span class="muted small">全部代表帧和联系表都会随 Prompt 发送</span>
+  <span class="contact-legend">
+    <i></i>
+    <span data-frame-summary>
+      {% if is_manual_selection %}已手动圈选 <b data-frame-count>{{ selected_count }}</b> 张随 Prompt 发送{% elif partial %}已自动圈选 <b data-frame-count>{{ selected_count }}</b> / {{ all_frames|length }} 张，点击帧可调整{% else %}共 <b data-frame-count>{{ all_frames|length }}</b> 张全发，点击帧可只发重点{% endif %}
+    </span>
+  </span>
+  {% if is_latest_package %}
+  <button class="btn btn-sm btn-quiet" type="button" data-frame-reset{% if not is_manual_selection %} hidden{% endif %}>恢复自动选帧</button>
   {% endif %}
 </div>
-<div class="contact{{ ' is-portrait' if video.orientation == '竖屏' }}">
-  {% for segment in data.segments %}
-  {% set m = segment.primary.metrics %}
+<div class="contact{{ ' is-portrait' if video.orientation == '竖屏' }}"{% if is_latest_package %} data-frame-picker="/tasks/{{ task.id }}/frames" data-total-frames="{{ all_frames|length }}"{% endif %}>
+  {% for segment, kf, slot in all_frames %}
+  {% set m = kf.metrics %}
+  {% set sub = slot if segment.keyframes|length > 1 else None %}
+  {% set is_circled = (partial and kf.path in chosen) %}
   <figure class="shot" title="{{ describe_metrics(m) }}">
-    {{ frame(package, segment.primary, segment, partial and segment.primary.path in chosen) }}
+    {{ frame(package, kf, segment, is_circled, link=(not is_latest_package), sub_slot=sub, interactive=is_latest_package) }}
     <figcaption>
-      <b>{{ segment.start_sec|clock }}–{{ segment.end_sec|clock }}</b> · {{ '%.1f'|format(segment.duration_sec) }}s
-      <span class="shot-tags">{{ brightness_label(m.brightness) }} · {{ saturation_label(m.saturation) }} · {{ warmth_label(m.warmth) }}{% if m.highlights_clipped >= 1 %} · 高光溢出{% endif %}{% if m.shadows_clipped >= 3 %} · 暗部死黑{% endif %}</span>
+      <div class="shot-head">
+        <span><b>{{ segment.start_sec|clock }}–{{ segment.end_sec|clock }}</b> · {{ '%.1f'|format(segment.duration_sec) }}s</span>
+        {% if is_latest_package %}<a class="shot-open" href="{{ file_url(package, kf.path) }}" target="_blank" rel="noopener" title="查看原图">{{ icon("external", "icon-sm") }}</a>{% endif %}
+      </div>
+      <span class="shot-tags">{{ brightness_label(m.brightness) }} · {{ saturation_label(m.saturation) }} · {{ warmth_label(m.warmth) }}{% if segment.motion %} · {{ motion_label(segment.motion) }}{% endif %}{% if m.highlights_clipped >= 1 %} · 高光溢出{% endif %}{% if m.shadows_clipped >= 3 %} · 暗部死黑{% endif %}</span>
       {% if m.palette %}<span class="mini-swatches" aria-hidden="true">{% for c in m.palette[:5] %}<i style="background:{{ c.hex }};flex:{{ c.share }}"></i>{% endfor %}</span>{% endif %}
     </figcaption>
   </figure>
@@ -64,7 +83,7 @@
     <div><dt>时长</dt><dd>{{ '%.1f'|format(video.duration_sec) }} 秒</dd></div>
     <div><dt>画幅</dt><dd>{{ video.resolution }} · {{ video.orientation }}</dd></div>
     <div><dt>帧率</dt><dd>{{ '%g'|format(video.fps) }} fps</dd></div>
-    {% if video.codec %}<div><dt>编码</dt><dd>{{ video.codec }}{% if video.color.bit_depth %} · {{ video.color.bit_depth }} bit{% endif %}{% if video.color.hdr %} · HDR{% endif %}</dd></div>{% endif %}
+    {% if video.codec %}<div><dt>编码</dt><dd>{{ video.codec }}{% if video.color.bit_depth %} · {{ video.color.bit_depth }} bit{% endif %}{% if video.color.hdr %} · {{ 'HDR→SDR' if data.hdr_tone_mapped else 'HDR' }}{% endif %}</dd></div>{% endif %}
     {% if video.bitrate_kbps %}<div><dt>码率</dt><dd>{{ '%.1f'|format(video.bitrate_kbps / 1000) }} Mbps</dd></div>{% endif %}
     {% if video.device %}<div><dt>设备</dt><dd>{{ video.device }}</dd></div>{% endif %}
     <div><dt>音轨</dt><dd>{{ "有" if video.audio else "无" }}{% if data.transcript %} · 有字幕{% endif %}</dd></div>
@@ -88,20 +107,81 @@
       {{ diverge("冷暖", color.warmth, 25, '%+.1f'|format(color.warmth) ~ " " ~ warmth_label(color.warmth), "warm", "cool") }}
       {{ diverge("绿/品", color.tint, 25, '%+.1f'|format(color.tint) ~ " " ~ tint_label(color.tint), "magenta", "green") }}
     </div>
+    {% set first_zones = data.segments[0].primary.metrics.exposure_zones %}
+    {% if first_zones %}
+    {% set ns = namespace(sh=0.0, mid=0.0, hi=0.0, w=0.0) %}
+    {% for seg in data.segments if seg.primary.metrics.exposure_zones %}
+      {% set z = seg.primary.metrics.exposure_zones %}
+      {% set ns.sh = ns.sh + z.shadows * seg.duration_sec %}
+      {% set ns.mid = ns.mid + z.midtones * seg.duration_sec %}
+      {% set ns.hi = ns.hi + z.highlights * seg.duration_sec %}
+      {% set ns.w = ns.w + seg.duration_sec %}
+    {% endfor %}
+    {% if ns.w > 0 %}
+    <div class="exposure-zones">
+      <div class="exposure-head"><span class="small muted">曝光三区</span><span class="small num muted">暗部 {{ '%.0f'|format(ns.sh / ns.w) }}% · 中间调 {{ '%.0f'|format(ns.mid / ns.w) }}% · 高光 {{ '%.0f'|format(ns.hi / ns.w) }}%</span></div>
+      <div class="exposure-bar" aria-hidden="true">
+        <i class="ez-shadow" style="flex:{{ ns.sh / ns.w }}"></i>
+        <i class="ez-mid" style="flex:{{ ns.mid / ns.w }}"></i>
+        <i class="ez-hi" style="flex:{{ ns.hi / ns.w }}"></i>
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
     <div class="swatches" role="img" aria-label="每个镜头的主色，按时间排列">
       {% for segment in data.segments %}{% set palette = segment.primary.metrics.palette %}<span style="flex:{{ segment.duration_sec }};background:{{ palette[0].hex if palette else '#888' }}" title="镜头 {{ segment.index }}"></span>{% endfor %}
     </div>
   </section>
   <section class="print">
-    <div class="print-head"><h2>节奏</h2></div>
+    <div class="print-head"><h2>节奏与声音</h2></div>
     <p class="rhythm"><b>{{ rhythm.shot_count }}</b> 个镜头，平均 <b>{{ '%g'|format(rhythm.average_sec) }}</b> 秒，每分钟切换 <b>{{ '%g'|format(rhythm.cuts_per_minute) }}</b> 次。</p>
     <p class="rhythm">最短 <b>{{ '%g'|format(rhythm.shortest_sec) }}</b> 秒，最长 <b>{{ '%g'|format(rhythm.longest_sec) }}</b> 秒，中位 <b>{{ '%g'|format(rhythm.median_sec) }}</b> 秒。</p>
     <p class="rhythm">镜头间亮度波动 <b>{{ '%.1f'|format(color.brightness_spread) }}</b>，冷暖波动 <b>{{ '%.1f'|format(color.warmth_spread) }}</b>{% if color.highlights_clipped_max >= 1 %}，高光溢出最多 <b>{{ '%.1f'|format(color.highlights_clipped_max) }}%</b>{% endif %}{% if color.shadows_clipped_max >= 3 %}，暗部死黑最多 <b>{{ '%.1f'|format(color.shadows_clipped_max) }}%</b>{% endif %}。</p>
+    {% if data.audio_summary %}
+    <p class="rhythm">{{ audio_text(data.audio_summary, rhythm.shot_count) }}</p>
+    {% endif %}
   </section>
 </div>
 
+{% if package_diff and compare_package %}
+<section class="print" style="margin-top:24px">
+  <div class="print-head">
+    <h2>迭代对比</h2>
+    <span class="small muted">{{ compare_package.original_name }} → {{ package.original_name }}</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="table diff-table">
+      <thead><tr><th>指标</th><th>对比版</th><th>当前版</th><th>变化</th></tr></thead>
+      <tbody>
+        {% for row in package_diff %}
+        <tr><td>{{ row.label }}</td><td class="mono muted">{{ row.old }}</td><td class="mono"><b>{{ row.new }}</b></td><td class="mono{{ ' diff-changed' if row.changed == 'yes' else ' muted' }}">{{ row.delta }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if reference_diff and task.reference_task %}
+<section class="print" style="margin-top:24px">
+  <div class="print-head">
+    <h2>对标参考 · <a href="/tasks/{{ task.reference_task.id }}">{{ task.reference_task.title }}</a></h2>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="table diff-table">
+      <thead><tr><th>指标</th><th>参考视频</th><th>我的视频</th><th>差值</th></tr></thead>
+      <tbody>
+        {% for row in reference_diff %}
+        <tr><td>{{ row.label }}</td><td class="mono muted">{{ row.old }}</td><td class="mono"><b>{{ row.new }}</b></td><td class="mono{{ ' diff-changed' if row.changed == 'yes' else ' muted' }}">{{ row.delta }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 {% if package.transcript %}
-<section class="print" style="margin-top:28px">
+<section class="print" style="margin-top:24px">
   <details class="disclose">
     <summary>字幕 / 口播 · {{ transcript_source(data.transcript.source) }}</summary>
     <div class="disclose-body"><pre class="code">{{ package.transcript }}</pre></div>
@@ -113,6 +193,7 @@
   <details class="disclose">
     <summary>重新导入分析包</summary>
     <form class="disclose-body" method="post" action="/tasks/{{ task.id }}/package" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="dropzone">
         {{ icon("upload") }}
         <strong>拖入新的分析包 ZIP</strong>

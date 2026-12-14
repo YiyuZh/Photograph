@@ -49,9 +49,11 @@ class Task(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(16), default="new", index=True)
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    reference_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
 
+    reference_task: Mapped[Task | None] = relationship("Task", remote_side="Task.id", foreign_keys=[reference_task_id])
     packages: Mapped[list[Package]] = relationship(
         back_populates="task", cascade="all, delete-orphan", order_by="Package.id"
     )
@@ -91,6 +93,7 @@ class Package(Base):
     summary_md: Mapped[str] = mapped_column(Text, default="")
     transcript: Mapped[str | None] = mapped_column(Text)
     notices: Mapped[list[str]] = mapped_column(JSON, default=list)
+    selected_frames: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     task: Mapped[Task] = relationship(back_populates="packages")

@@ -5,6 +5,7 @@
 {% block content %}
 <div class="page-head"><h1>编辑任务</h1></div>
 <form class="print" method="post" action="/tasks/{{ task.id }}/edit">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ issues_list(error, []) }}
   <div class="field">
     <label for="title">标题</label>
@@ -18,12 +19,24 @@
     <label for="tags">标签</label>
     <input class="input" id="tags" name="tags" value="{{ task.tags|join('、') }}" placeholder="用顿号、逗号或空格分隔">
   </div>
+  {% if task.task_type == 'improve' and reference_tasks %}
+  <div class="field">
+    <label for="reference_task_id">对标参考视频</label>
+    <select class="select" id="reference_task_id" name="reference_task_id">
+      <option value="">不关联</option>
+      {% for ref in reference_tasks %}
+      <option value="{{ ref.id }}"{% if task.reference_task_id == ref.id %} selected{% endif %}>{{ ref.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
   <div class="form-actions">
     <button class="btn btn-primary" type="submit">保存</button>
     <a class="btn btn-quiet" href="/tasks/{{ task.id }}">取消</a>
   </div>
 </form>
 <form class="print" method="post" action="/tasks/{{ task.id }}/delete" style="margin-top:24px" data-confirm="删除后任务、分析包、Prompt 和报告都会被删除，确定吗？">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <div class="spread">
     <div><h2>删除任务</h2><p class="muted small" style="margin:4px 0 0">连同分析包文件、所有 Prompt 和回填结果一起删除。</p></div>
     <button class="btn btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除任务</button>

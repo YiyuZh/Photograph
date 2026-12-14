@@ -16,9 +16,9 @@ from app.security import create_api_token, hash_password, verify_password
 from app.services import backup as backup_service
 from app.services import tasks as task_service
 from app.services.settings import all_settings, update_settings
-from app.web import current_user, flash, login_session, redirect, render, settings_of
+from app.web import current_user, flash, login_session, redirect, render, settings_of, verify_csrf
 
-router = APIRouter(dependencies=[Depends(current_user)])
+router = APIRouter(dependencies=[Depends(current_user), Depends(verify_csrf)])
 MIN_PASSWORD = 10
 
 

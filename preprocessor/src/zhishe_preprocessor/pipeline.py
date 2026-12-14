@@ -28,8 +28,9 @@ from zhishe_contract.describe import render_summary
 from zhishe_contract.samples import zip_directory
 
 from zhishe_preprocessor import __version__
+from zhishe_preprocessor.audio import analyze_audio
 from zhishe_preprocessor.contact_sheet import build_contact_sheet
-from zhishe_preprocessor.frames import plan_candidates, select_keyframes
+from zhishe_preprocessor.frames import measure_motion, plan_candidates, select_keyframes
 from zhishe_preprocessor.probe import probe_video
 from zhishe_preprocessor.scenes import detect_shots
 from zhishe_preprocessor.transcript import import_transcript, transcribe, whisper_available
@@ -86,17 +87,24 @@ def build_package(video: Path, options: BuildOptions | None = None, progress: Pr
 
     report("读取视频信息")
     info = probe_video(video)
+    hdr_tone_mapped = False
     if info.color.hdr:
-        warnings.append("HDR 素材未做色调映射，关键帧和亮度/对比指标会比实际观感更平、更灰")
+        hdr_tone_mapped = True
+        warnings.append("HDR 素材已自动做色调映射（转 SDR Rec.709）后抽帧与测色，结果供参考，实际调色请以原片监看为准")
 
     report("切分镜头")
     shots = detect_shots(video, info.duration_sec, options.sensitivity, options.min_shot_sec)
 
     report(f"挑选代表帧（{len(shots)} 个镜头）")
-    best = select_keyframes(video, plan_candidates(shots), options.max_width, info.rotation)
+    best = select_keyframes(
+        video, plan_candidates(shots), options.max_width, info.rotation, transfer=info.color.transfer
+    )
+
+    report("估算运镜幅度")
+    motions = measure_motion(video, shots, info.rotation)
 
     segments: list[Segment] = []
-    tiles: list[tuple[Path, int, float]] = []
+    tiles: list[tuple[Path, int, float, int | None]] = []
     for shot_index, shot in enumerate(shots):
         keyframes = []
         for slot in sorted(slot for (index, slot) in best if index == shot_index):
@@ -109,19 +117,28 @@ def build_package(video: Path, options: BuildOptions | None = None, progress: Pr
         if not keyframes:
             warnings.append(f"镜头 {shot_index + 1} 没能解码出画面，已跳过")
             continue
+        seg_num = len(segments) + 1
         segments.append(
             Segment(
-                index=len(segments) + 1,
+                index=seg_num,
                 start_sec=shot.start_sec,
                 end_sec=shot.end_sec,
                 detection=shot.detection,  # type: ignore[arg-type]
                 keyframes=keyframes,
+                motion=motions.get(shot_index),
             )
         )
-        tiles.append((out_dir / keyframes[0].path, len(segments), keyframes[0].time_sec))
+        multi = len(keyframes) > 1
+        for kf_idx, kf in enumerate(keyframes, start=1):
+            tiles.append((out_dir / kf.path, seg_num, kf.time_sec, kf_idx if multi else None))
 
     report("生成联系表")
     build_contact_sheet(tiles, out_dir / CONTACT_SHEET_NAME, portrait=info.display_height > info.display_width)
+
+    audio_summary = None
+    if info.audio is not None:
+        report("分析音轨响度与踩点")
+        audio_summary = analyze_audio(video, [segment.start_sec for segment in segments[1:]])
 
     transcript, transcript_text = _transcript(video, info.audio is not None, options, warnings, report)
     if transcript_text:
@@ -144,6 +161,8 @@ def build_package(video: Path, options: BuildOptions | None = None, progress: Pr
         video=info,
         segments=segments,
         transcript=transcript,
+        audio_summary=audio_summary,
+        hdr_tone_mapped=hdr_tone_mapped,
         warnings=warnings,
     )
     write_manifest(package, out_dir)

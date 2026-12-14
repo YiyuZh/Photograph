@@ -16,8 +16,12 @@ BACKGROUND = (18, 18, 20)
 LABEL_COLOR = (225, 225, 228)
 
 
-def build_contact_sheet(tiles: list[tuple[Path, int, float]], output: Path, portrait: bool) -> Path:
-    """``tiles`` 是 (图片路径, 镜头号, 时间) 列表；镜头太多时均匀抽样。"""
+def build_contact_sheet(
+    tiles: list[tuple[Path, int, float] | tuple[Path, int, float, int | None]],
+    output: Path,
+    portrait: bool,
+) -> Path:
+    """``tiles`` 是 (图片路径, 镜头号, 时间[, 镜内序号]) 列表；帧太多时均匀抽样。"""
     if not tiles:
         raise ValueError("没有可用于联系表的关键帧")
     if len(tiles) > MAX_TILES:
@@ -36,7 +40,9 @@ def build_contact_sheet(tiles: list[tuple[Path, int, float]], output: Path, port
     )
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=18)
-    for position, (path, shot_index, time_sec) in enumerate(tiles):
+    for position, item in enumerate(tiles):
+        path, shot_index, time_sec = item[0], item[1], item[2]
+        sub_slot = item[3] if len(item) > 3 else None
         row, column = divmod(position, columns)
         x = GAP + column * (tile_width + GAP)
         y = GAP + row * (tile_height + LABEL_HEIGHT + GAP)
@@ -44,6 +50,7 @@ def build_contact_sheet(tiles: list[tuple[Path, int, float]], output: Path, port
             image = image.convert("RGB")
             image.thumbnail((tile_width, tile_height), Image.Resampling.LANCZOS)
             sheet.paste(image, (x + (tile_width - image.width) // 2, y + (tile_height - image.height) // 2))
-        draw.text((x + 2, y + tile_height + 5), f"#{shot_index:02d}  {fmt_time(time_sec)}", fill=LABEL_COLOR, font=font)
+        tag = f"#{shot_index:02d}-{sub_slot}" if sub_slot is not None else f"#{shot_index:02d}"
+        draw.text((x + 2, y + tile_height + 5), f"{tag}  {fmt_time(time_sec)}", fill=LABEL_COLOR, font=font)
     sheet.save(output, "JPEG", quality=85, optimize=True)
     return output

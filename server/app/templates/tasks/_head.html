@@ -8,6 +8,7 @@
   </div>
   <div class="task-meta">
     {{ type_chip(task.task_type) }}
+    {% if task.reference_task %}<span>对标参考：<a href="/tasks/{{ task.reference_task.id }}">{{ task.reference_task.title }}</a></span>{% endif %}
     {% for tag in task.tags %}<a class="chip" href="/tasks?tag={{ tag|urlencode }}">#{{ tag }}</a>{% endfor %}
     <span>更新于 {{ task.updated_at|localtime }}</span>
   </div>

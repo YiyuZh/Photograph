@@ -132,14 +132,54 @@ def _keywords(task: Task) -> list[str]:
     return sorted(grams)
 
 
-def select_for_task(db: Session, task: Task, limit: int = 4) -> list[KnowledgeItem]:
-    """挑与任务最相关的几条：适用于当前任务类型，按关键词命中数和优先级排序。"""
+def _package_signals(task: Task) -> list[tuple[str, tuple[str, ...]]]:
+    """根据分析包的客观测量值推断应优先注入的知识方向，返回 [(原因, 触发词组)]。"""
+    pkg_row = task.package
+    if pkg_row is None:
+        return []
+    data = pkg_row.data
+    signals: list[tuple[str, tuple[str, ...]]] = []
+    if data.video.color.hdr:
+        signals.append(("检测到 HDR 素材", ("hdr", "hlg", "色调映射", "色域")))
+    if data.color.brightness_spread >= 10.0 or data.color.warmth_spread >= 6.0:
+        signals.append(("镜头间亮度/色温波动较大", ("一致性", "波动", "统一")))
+    if data.color.highlights_clipped_max >= 1.5 or data.color.shadows_clipped_max >= 4.0:
+        signals.append(("存在高光溢出或暗部死黑", ("高光", "暗部", "曝光", "调色")))
+    if data.rhythm.cuts_per_minute >= 15.0 or (
+        data.audio_summary is not None
+        and data.audio_summary.beat_alignment is not None
+        and data.audio_summary.beat_alignment < 50.0
+    ):
+        signals.append(("剪辑切换偏密或踩点偏弱", ("节奏", "剪辑", "踩点")))
+    if any(seg.motion is not None and seg.motion.level == "dynamic" for seg in data.segments):
+        signals.append(("包含大幅运镜或手持波动", ("镜头", "运镜", "景别")))
+    return signals
+
+
+def recommend_for_task(db: Session, task: Task, limit: int = 4) -> list[tuple[KnowledgeItem, list[str]]]:
+    """综合分析包客观信号、任务文本关键词与优先级，返回 [(条目, 命中原因列表)]。"""
     candidates = [item for item in db.scalars(select(KnowledgeItem)) if task.task_type in item.applies_to]
     keywords = _keywords(task)
+    signals = _package_signals(task)
 
-    def score(item: KnowledgeItem) -> tuple[int, int]:
+    scored: list[tuple[tuple[int, int, int], KnowledgeItem, list[str]]] = []
+    for item in candidates:
         haystack = f"{item.title} {' '.join(item.tags)} {item.body_md}".lower()
-        return sum(keyword in haystack for keyword in keywords), item.priority
+        reasons: list[str] = []
+        signal_hits = 0
+        for reason, terms in signals:
+            if any(term in haystack for term in terms):
+                signal_hits += 1
+                reasons.append(reason)
+        kw_hits = sum(keyword in haystack for keyword in keywords)
+        if kw_hits > 0 and not reasons:
+            reasons.append("匹配任务关键词")
+        scored.append(((signal_hits * 3 + kw_hits, signal_hits, item.priority), item, reasons))
 
-    ranked = sorted(candidates, key=score, reverse=True)
-    return ranked[:limit]
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [(item, reasons) for _, item, reasons in scored[:limit]]
+
+
+def select_for_task(db: Session, task: Task, limit: int = 4) -> list[KnowledgeItem]:
+    """挑与任务最相关的几条：适用于当前任务类型，按客观信号、关键词命中数和优先级排序。"""
+    return [item for item, _ in recommend_for_task(db, task, limit=limit)]

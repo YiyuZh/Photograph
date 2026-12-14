@@ -271,7 +271,7 @@ Solid and quiet, one strong colour.
 - **Stepper:** four equal cells between strong hairlines, each holding a mono step number, a label and a meta line. Completed steps carry an ink check icon, and the current step's label is circled in red.
 
 ### Film Frame (signature)
-A keyframe on a film-black rebate: 5px padding with a 20px bottom band. The band carries the amber edge code: two-digit shot number on the left, timecode on the right. Below the frame sit a caption (time range in bold, duration and tone words in meta) and a 5px strip of mini colour swatches. When the frame belongs to the subset being sent, it is circled in red; a legend with a small circle explains this. In attachment lists the frame shrinks to 112px with a 15px band.
+A keyframe on a film-black rebate: 5px padding with a 20px bottom band. The band carries the amber edge code: two-digit shot number on the left (with `-1` / `-2` suffix for multi-keyframe long shots), timecode on the right. Below the frame sit a caption (time range in bold, duration, tone words and motion label in meta, plus a quiet full-image link) and a 5px strip of mini colour swatches. On the latest package, clicking any frame toggles its red grease-pencil circle to choose the exact subset sent with the Prompt; a legend with a small circle and count explains the selection. In attachment lists the frame shrinks to 112px with a 15px band and a quiet `复制图` clipboard button underneath. On report pages, cited frames mount beside must-fix rows (110px, circled in red) and inside segment breakdown table rows (92px) so frames stay the primary evidence.
 
 ### Hairline Rows
 List rows, follow-ups, versions and report fixes are all items between 1px hairlines inside a strong-hairline top. Rows wash to hover-wash on hover. A must-fix item leads with the red cross; other items lead with a mono index in meta.
@@ -280,7 +280,7 @@ List rows, follow-ups, versions and report fixes are all items between 1px hairl
 Flat bars on a 6px radius with a 1px tinted border, an SVG icon and 14px text: green for done, red wash for errors, warn wash for warnings. They sit at the top of the page content, never as floating toasts.
 
 ### Meters
-Labelled 8px capsule tracks with ink fills and tabular values on the right. Diverging meters (white balance, tint) draw a centre tick and fill with the measurement tints (amber warm, cool blue, green, magenta).
+Labelled 8px capsule tracks with ink fills and tabular values on the right. Diverging meters (white balance, tint) draw a centre tick and fill with the measurement tints (amber warm, cool blue, green, magenta). Below the meters sits an 8px three-zone exposure bar (shadows in ink, midtones in ink-3, highlights in line-strong).
 
 ## Do's and Don'ts
 

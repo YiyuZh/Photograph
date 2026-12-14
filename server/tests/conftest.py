@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,31 @@ from app.config import Settings
 from app.main import create_app
 
 PASSWORD = "correct-horse-battery"
+_CSRF_RE = re.compile(r'<meta name="csrf-token" content="([^"]+)"')
+
+
+def extract_csrf(html: str) -> str:
+    match = _CSRF_RE.search(html)
+    assert match, "页面缺少 csrf-token meta 标签"
+    return match.group(1)
+
+
+def sync_csrf(client: TestClient, path: str = "/login") -> str:
+    token = extract_csrf(client.get(path).text)
+    client.headers["X-CSRF-Token"] = token
+    return token
+
+
+def login_client(client: TestClient, username: str = "admin", password: str = PASSWORD, next_url: str = "/"):
+    token = sync_csrf(client, "/login")
+    response = client.post(
+        "/login",
+        data={"username": username, "password": password, "next": next_url, "csrf_token": token},
+        follow_redirects=False,
+    )
+    if response.status_code == 303:
+        sync_csrf(client, "/settings")
+    return response
 
 
 @pytest.fixture
@@ -40,7 +66,7 @@ def client(app):
 
 @pytest.fixture
 def auth(client: TestClient) -> TestClient:
-    response = client.post("/login", data={"username": "admin", "password": PASSWORD}, follow_redirects=False)
+    response = login_client(client)
     assert response.status_code == 303
     return client
 
@@ -74,3 +100,13 @@ def upload():
 @pytest.fixture
 def password() -> str:
     return PASSWORD
+
+
+@pytest.fixture
+def login_helper():
+    return login_client
+
+
+@pytest.fixture
+def csrf_sync():
+    return sync_csrf

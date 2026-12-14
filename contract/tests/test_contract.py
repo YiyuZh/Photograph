@@ -3,7 +3,7 @@ import json
 import pytest
 
 from zhishe_contract import PackageError, load_package_dir, parse_manifest
-from zhishe_contract.describe import describe_metrics, render_summary, warmth_label
+from zhishe_contract.describe import audio_text, describe_metrics, motion_label, render_summary, warmth_label
 from zhishe_contract.samples import sample_package, write_sample_package
 
 
@@ -61,9 +61,28 @@ def test_segments_must_be_ordered_and_inside_video():
 
 
 def test_descriptions_are_readable():
-    package = sample_package()
+    package = sample_package(multi_keyframe=True)
     assert warmth_label(12) == "明显偏暖"
+    assert motion_label(package.segments[1].motion) == "缓慢运镜"
+    assert len(package.all_keyframes()) == 4
     text = describe_metrics(package.segments[0].primary.metrics)
-    assert "亮度 45（正常）" in text and "主色 #1f2a44" in text
+    assert "亮度 45（正常）" in text and "三区 暗35%/中50%/亮15%" in text and "主色 #1f2a44" in text
+    assert "切点踩点率 100%" in audio_text(package.audio_summary, package.rhythm.shot_count)
     summary = render_summary(package)
     assert "HLG（HDR）" in summary and "Apple iPhone 15 Pro" in summary
+    assert "声音与踩点" in summary and "HDR 已转 SDR 色调映射" in summary
+
+
+def test_backward_compatible_with_minimal_v2_manifest():
+    data = json.loads(sample_package().model_dump_json())
+    data.pop("audio_summary", None)
+    data.pop("hdr_tone_mapped", None)
+    for seg in data["segments"]:
+        seg.pop("motion", None)
+        for kf in seg["keyframes"]:
+            kf["metrics"].pop("exposure_zones", None)
+    loaded = parse_manifest(json.dumps(data))
+    assert loaded.audio_summary is None
+    assert loaded.hdr_tone_mapped is False
+    assert loaded.segments[0].motion is None
+    assert loaded.segments[0].primary.metrics.exposure_zones is None

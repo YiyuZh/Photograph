@@ -5,6 +5,7 @@
 {% block content %}
 <div class="page-head"><h1>新建任务</h1></div>
 <form class="print" method="post" action="/tasks/new" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ issues_list(error, issues|default([])) }}
   <div class="field">
     <span class="field-label">任务类型</span>
@@ -14,6 +15,17 @@
       {% endfor %}
     </div>
   </div>
+  {% if reference_tasks %}
+  <div class="field" data-reference-field{% if form.task_type != 'improve' %} hidden{% endif %}>
+    <label for="reference_task_id">对标参考视频</label>
+    <select class="select" id="reference_task_id" name="reference_task_id">
+      <option value="">不关联</option>
+      {% for ref in reference_tasks %}
+      <option value="{{ ref.id }}"{% if form.reference_task_id|string == ref.id|string %} selected{% endif %}>{{ ref.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
   <div class="field">
     <span class="field-label">分析包</span>
     <label class="dropzone">

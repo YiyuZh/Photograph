@@ -6,7 +6,7 @@
 <div class="page-head">
   <div><h1>{{ template.name }}</h1><p>{{ type_labels[template.task_type] }} · 内置模板{% if is_default %} · 默认{% endif %}{% if template.description %} · {{ template.description }}{% endif %}</p></div>
   <div class="row">
-    {% if not is_default %}<form class="inline" method="post" action="/templates/{{ template.id }}/default"><button class="btn" type="submit">设为默认</button></form>{% endif %}
+    {% if not is_default %}<form class="inline" method="post" action="/templates/{{ template.id }}/default"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn" type="submit">设为默认</button></form>{% endif %}
     <a class="btn btn-primary" href="/templates/new?copy={{ template.id }}">{{ icon("copy", "icon-sm") }}复制一份修改</a>
   </div>
 </div>

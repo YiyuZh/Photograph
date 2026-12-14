@@ -15,10 +15,13 @@ from zhishe_contract.models import (
     TRANSCRIPT_NAME,
     AnalysisPackage,
     AudioInfo,
+    AudioSummary,
     ColorInfo,
+    ExposureZones,
     FrameMetrics,
     Generator,
     Keyframe,
+    MotionInfo,
     PaletteColor,
     Segment,
     TaskType,
@@ -42,39 +45,46 @@ def sample_package(
     segment_count: int = 3,
     with_transcript: bool = True,
     title: str | None = "城市夜景参考",
+    multi_keyframe: bool = False,
 ) -> AnalysisPackage:
     duration = 4.0 * segment_count
     segments = []
+    levels = ("static", "gentle", "moderate", "dynamic")
     for index in range(1, segment_count + 1):
         start = (index - 1) * 4.0
+        metrics = FrameMetrics(
+            brightness=40 + index * 5,
+            contrast=20,
+            saturation=35,
+            shadows_clipped=1.0,
+            highlights_clipped=0.5,
+            warmth=6.0 - index,
+            tint=1.0,
+            sharpness=120.0,
+            palette=[PaletteColor(hex="#1f2a44", share=0.5), PaletteColor(hex="#e0a060", share=0.3)],
+            exposure_zones=ExposureZones(shadows=35.0, midtones=50.0, highlights=15.0),
+        )
+        keyframes = [
+            Keyframe(path=f"{KEYFRAME_DIR}/shot_{index:03d}_1.jpg", time_sec=start + 1.5, metrics=metrics)
+        ]
+        if multi_keyframe and index == 1:
+            keyframes.append(
+                Keyframe(path=f"{KEYFRAME_DIR}/shot_{index:03d}_2.jpg", time_sec=start + 3.0, metrics=metrics)
+            )
         segments.append(
             Segment(
                 index=index,
                 start_sec=start,
                 end_sec=start + 4.0,
-                keyframes=[
-                    Keyframe(
-                        path=f"{KEYFRAME_DIR}/shot_{index:03d}_1.jpg",
-                        time_sec=start + 2.0,
-                        metrics=FrameMetrics(
-                            brightness=40 + index * 5,
-                            contrast=20,
-                            saturation=35,
-                            shadows_clipped=1.0,
-                            highlights_clipped=0.5,
-                            warmth=6.0 - index,
-                            tint=1.0,
-                            sharpness=120.0,
-                            palette=[PaletteColor(hex="#1f2a44", share=0.5), PaletteColor(hex="#e0a060", share=0.3)],
-                        ),
-                    )
-                ],
+                keyframes=keyframes,
+                motion=MotionInfo(magnitude=round(0.4 * index, 2), stability=0.15, level=levels[(index - 1) % 4]),
             )
         )
+    cuts = max(segment_count - 1, 0)
     return AnalysisPackage(
         task_type=task_type,
         title=title,
-        generator=Generator(tool="zhishe-preprocessor", version="2.0.0", created_at="2026-12-03T12:00:00+08:00"),
+        generator=Generator(tool="zhishe-preprocessor", version="2.1.0", created_at="2026-12-14T10:00:00+08:00"),
         video=VideoInfo(
             file_name="night_city.mp4",
             duration_sec=duration,
@@ -89,6 +99,15 @@ def sample_package(
         ),
         segments=segments,
         transcript=Transcript(source="import", language="zh") if with_transcript else None,
+        audio_summary=AudioSummary(
+            rms_dbfs=-16.5,
+            peak_dbfs=-1.4,
+            silence_ratio=12.0,
+            beat_count=8,
+            cuts_on_beat=cuts,
+            beat_alignment=100.0 if cuts else None,
+        ),
+        hdr_tone_mapped=True,
     )
 
 

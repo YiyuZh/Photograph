@@ -1,3 +1,5 @@
+{% from "_macros.html" import evidence_frames %}
+
 {% macro inline(value) -%}
 {% if value is string %}{{ value }}{% elif value is mapping %}{% for k, v in value.items() %}{{ labels.get(k, k) }}：{{ inline(v) }}{{ "；" if not loop.last }}{% endfor %}{% elif value is sequence %}{% for v in value %}{{ inline(v) }}{{ "、" if not loop.last }}{% endfor %}{% else %}{{ value }}{% endif %}
 {%- endmacro %}
@@ -10,27 +12,35 @@
 {% elif spec.kind == "suggestions" and value is sequence %}
 <ol class="fixes">
   {% for item in value %}
+  {% set cited = resolve_shots(item, 3) if report_package else [] %}
   <li class="fix">
     {% if spec.key == "must_fix" %}<span class="mark-cross" aria-label="必须改"></span>{% else %}<span class="mono muted small">{{ loop.index }}</span>{% endif %}
-    <div>
-      {% if item is mapping %}
-      {% if item.problem %}<div class="fix-title">{{ item.problem }}</div>{% endif %}
-      <dl>
-        {% for key in ["reason", "fix", "expected"] if item[key] %}<dt>{{ labels[key] }}</dt><dd{% if key == "fix" %} class="fix-how"{% endif %}>{{ inline(item[key]) }}</dd>{% endfor %}
-        {% for key, v in item.items() if key not in ["problem", "reason", "fix", "expected"] and v %}<dt>{{ labels.get(key, key) }}</dt><dd>{{ inline(v) }}</dd>{% endfor %}
-      </dl>
-      {% else %}{{ inline(item) }}{% endif %}
+    <div class="fix-body{{ ' has-evidence' if cited }}">
+      <div>
+        {% if item is mapping %}
+        {% if item.problem %}<div class="fix-title">{{ item.problem }}</div>{% endif %}
+        <dl>
+          {% for key in ["reason", "fix", "expected"] if item[key] %}<dt>{{ labels[key] }}</dt><dd{% if key == "fix" %} class="fix-how"{% endif %}>{{ inline(item[key]) }}</dd>{% endfor %}
+          {% for key, v in item.items() if key not in ["problem", "reason", "fix", "expected", "shots"] and v %}<dt>{{ labels.get(key, key) }}</dt><dd>{{ inline(v) }}</dd>{% endfor %}
+        </dl>
+        {% else %}{{ inline(item) }}{% endif %}
+      </div>
+      {% if cited %}{{ evidence_frames(report_package, cited, circled=(spec.key == "must_fix")) }}{% endif %}
     </div>
   </li>
   {% endfor %}
 </ol>
 {% elif spec.kind == "segments" and value is sequence %}
 <div style="overflow-x:auto"><table class="table">
-  <thead><tr><th>时间段</th><th>画面内容</th><th>作用</th></tr></thead>
+  <thead><tr>{% if report_package %}<th>画面</th>{% endif %}<th>时间段</th><th>画面内容</th><th>作用</th></tr></thead>
   <tbody>
   {% for item in value %}
-  {% if item is mapping %}<tr><td class="mono">{{ item.range or "" }}</td><td>{{ inline(item.content or "") }}</td><td>{{ inline(item.purpose or "") }}</td></tr>
-  {% else %}<tr><td colspan="3">{{ inline(item) }}</td></tr>{% endif %}
+  {% set cited = resolve_shots(item, 1) if report_package else [] %}
+  {% if item is mapping %}<tr>
+    {% if report_package %}<td class="seg-thumb-cell">{{ evidence_frames(report_package, cited, circled=False) }}</td>{% endif %}
+    <td class="mono">{{ item.range or "" }}</td><td>{{ inline(item.content or "") }}</td><td>{{ inline(item.purpose or "") }}</td>
+  </tr>
+  {% else %}<tr><td colspan="{{ 4 if report_package else 3 }}">{{ inline(item) }}</td></tr>{% endif %}
   {% endfor %}
   </tbody>
 </table></div>

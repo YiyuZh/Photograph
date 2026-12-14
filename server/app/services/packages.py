@@ -173,6 +173,22 @@ def bundle(tasks_root: Path, package: Package, names: list[str], extra: dict[str
     return buffer.getvalue()
 
 
+def save_selected_frames(db: Session, package: Package, paths: list[str] | None) -> list[str] | None:
+    """保存用户在看片台手动圈选的帧；传入 None 或空列表时恢复自动挑帧。"""
+    if not paths:
+        package.selected_frames = None
+        db.commit()
+        return None
+    valid = {kf.path for _, kf, _ in package.data.all_keyframes()}
+    cleaned: list[str] = []
+    for path in paths:
+        if path in valid and path not in cleaned:
+            cleaned.append(path)
+    package.selected_frames = cleaned or None
+    db.commit()
+    return package.selected_frames
+
+
 def import_upload(
     db: Session,
     settings: Settings,
@@ -182,6 +198,7 @@ def import_upload(
     title: str = "",
     task_type: str | None = None,
     description: str = "",
+    reference_task_id: int | None = None,
 ) -> Package:
     """接收一次上传：落盘、校验、（需要时）建任务、导入。失败时不留下半成品。"""
     max_bytes = settings.max_upload_mb * 1024 * 1024
@@ -191,7 +208,13 @@ def import_upload(
         save_stream(source, staged, max_bytes)
         if task is None:
             data = peek(staged, max_bytes)
-            task = task_service.create_task(db, title.strip() or data.title, task_type or data.task_type.value, description)
+            task = task_service.create_task(
+                db,
+                title.strip() or data.title,
+                task_type or data.task_type.value,
+                description,
+                reference_task_id=reference_task_id,
+            )
             created = True
         return import_package(db, task, staged, filename or "package.zip", settings.tasks_dir, max_bytes)
     except Exception:

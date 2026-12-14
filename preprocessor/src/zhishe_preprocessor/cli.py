@@ -12,7 +12,7 @@ from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
 from zhishe_contract import TaskType
-from zhishe_contract.describe import color_text, rhythm_text, transcript_source
+from zhishe_contract.describe import audio_text, color_text, rhythm_text, transcript_source
 
 from zhishe_preprocessor import __version__
 from zhishe_preprocessor.pipeline import BuildOptions, BuildResult, build_package
@@ -46,6 +46,8 @@ def _run_build(video: Path, options: BuildOptions) -> BuildResult:
     table.add_row("视频", f"{package.video.file_name}（{package.video.duration_sec:.1f}s，{package.video.resolution}）")
     table.add_row("节奏", rhythm_text(package.rhythm))
     table.add_row("色彩", color_text(package.color))
+    if package.audio_summary is not None:
+        table.add_row("声音", audio_text(package.audio_summary, package.rhythm.shot_count))
     table.add_row("字幕", transcript_source(package.transcript.source) if package.transcript else "无")
     table.add_row("输出", str(result.out_dir))
     if result.zip_path:

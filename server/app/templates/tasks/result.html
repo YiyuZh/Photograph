@@ -5,10 +5,11 @@
 {% include "tasks/_head.html" %}
 <div class="split">
   <form class="print" method="post" action="/tasks/{{ task.id }}/result" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ issues_list(error|default(None), []) }}
     <div class="field">
       <label for="raw_text">模型的回答</label>
-      <textarea class="textarea" id="raw_text" name="raw_text" rows="18" placeholder="把模型的完整回答粘贴到这里，包括最后的 JSON 代码块">{{ form.raw_text }}</textarea>
+      <textarea class="textarea" id="raw_text" name="raw_text" rows="18" placeholder="把模型的完整回答粘贴到这里">{{ form.raw_text }}</textarea>
     </div>
     <div class="grid-2">
       <div class="field">

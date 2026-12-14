@@ -19,7 +19,7 @@
     <div class="row-side">
       <a class="btn btn-sm btn-quiet" href="/templates/new?copy={{ template.id }}">{{ icon("copy", "icon-sm") }}复制</a>
       {% if template.key not in defaults %}
-      <form class="inline" method="post" action="/templates/{{ template.id }}/default"><button class="btn btn-sm" type="submit">设为默认</button></form>
+      <form class="inline" method="post" action="/templates/{{ template.id }}/default"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm" type="submit">设为默认</button></form>
       {% endif %}
     </div>
   </div>

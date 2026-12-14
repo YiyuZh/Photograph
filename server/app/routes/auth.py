@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.security import authenticate
-from app.web import login_session, redirect, render, safe_next
+from app.web import login_session, redirect, render, safe_next, verify_csrf
 
 router = APIRouter()
 
@@ -17,7 +17,7 @@ def login_page(request: Request, next: str = "/"):
     return render(request, "login.html", next=safe_next(next), error=None, username="")
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(verify_csrf)])
 def login(
     request: Request,
     username: str = Form(""),
@@ -40,7 +40,7 @@ def login(
     return redirect(safe_next(next))
 
 
-@router.post("/logout")
+@router.post("/logout", dependencies=[Depends(verify_csrf)])
 def logout(request: Request):
     request.session.clear()
     return redirect("/login")

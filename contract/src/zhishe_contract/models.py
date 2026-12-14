@@ -113,6 +113,14 @@ class PaletteColor(_Model):
     share: float = Field(ge=0, le=1)
 
 
+class ExposureZones(_Model):
+    """三区曝光占比（%）：基于 CIELAB L*（暗部 <30，中间调 30-70，高光 >70）。"""
+
+    shadows: float = Field(ge=0, le=100)
+    midtones: float = Field(ge=0, le=100)
+    highlights: float = Field(ge=0, le=100)
+
+
 class FrameMetrics(_Model):
     """画面客观指标。亮度、对比度基于 CIELAB L*（0-100），色偏基于 a*/b* 均值。"""
 
@@ -125,6 +133,26 @@ class FrameMetrics(_Model):
     tint: float
     sharpness: float = Field(ge=0)
     palette: list[PaletteColor] = Field(default_factory=list)
+    exposure_zones: ExposureZones | None = None
+
+
+class MotionInfo(_Model):
+    """镜头内画面运动量化（基于降采样光流，单位为每 0.25s 占画面对角线的百分比）。"""
+
+    magnitude: float = Field(ge=0)
+    stability: float = Field(ge=0)
+    level: Literal["static", "gentle", "moderate", "dynamic"]
+
+
+class AudioSummary(_Model):
+    """音轨响度、静音占比与剪辑切点踩点统计。"""
+
+    rms_dbfs: float
+    peak_dbfs: float
+    silence_ratio: float = Field(ge=0, le=100)
+    beat_count: int = Field(ge=0)
+    cuts_on_beat: int = Field(ge=0)
+    beat_alignment: float | None = Field(default=None, ge=0, le=100)
 
 
 class Keyframe(_Model):
@@ -144,6 +172,7 @@ class Segment(_Model):
     end_sec: float
     detection: Literal["cut", "window", "single"] = "cut"
     keyframes: list[Keyframe] = Field(min_length=1)
+    motion: MotionInfo | None = None
 
     @computed_field
     @property
@@ -212,6 +241,8 @@ class AnalysisPackage(_Model):
     segments: list[Segment] = Field(min_length=1)
     contact_sheet: str = CONTACT_SHEET_NAME
     transcript: Transcript | None = None
+    audio_summary: AudioSummary | None = None
+    hdr_tone_mapped: bool = False
     warnings: list[str] = Field(default_factory=list)
 
     @field_validator("contact_sheet")
@@ -270,6 +301,14 @@ class AnalysisPackage(_Model):
             highlights_clipped_max=round(max(m.highlights_clipped for m in metrics), 1),
             shadows_clipped_max=round(max(m.shadows_clipped for m in metrics), 1),
         )
+
+    def all_keyframes(self) -> list[tuple[Segment, Keyframe, int]]:
+        """按时间顺序展开全部关键帧（含长镜头子帧），返回 (镜头, 关键帧, 镜内序号 1-based)。"""
+        return [
+            (segment, keyframe, slot)
+            for segment in self.segments
+            for slot, keyframe in enumerate(segment.keyframes, start=1)
+        ]
 
     def referenced_files(self) -> list[str]:
         files = [self.contact_sheet]

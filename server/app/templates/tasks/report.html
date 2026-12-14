@@ -18,7 +18,7 @@
   <div class="row small muted">
     <span>第 {{ result.version }} 版{% if result.source_model %} · {{ result.source_model }}{% endif %} · {{ result.created_at|localtime }}</span>
     {% if not result.is_current %}
-    <form class="inline" method="post" action="/tasks/{{ task.id }}/results/{{ result.id }}/current"><button class="btn btn-sm" type="submit">报告改用这一版</button></form>
+    <form class="inline" method="post" action="/tasks/{{ task.id }}/results/{{ result.id }}/current"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm" type="submit">报告改用这一版</button></form>
     {% endif %}
   </div>
 </div>

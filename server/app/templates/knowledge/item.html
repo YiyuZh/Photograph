@@ -9,7 +9,7 @@
   {% if item.editable %}
   <div class="row">
     <a class="btn btn-sm" href="/knowledge/{{ item.id }}/edit">{{ icon("edit", "icon-sm") }}编辑</a>
-    <form class="inline" method="post" action="/knowledge/{{ item.id }}/delete" data-confirm="删除这条知识？"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
+    <form class="inline" method="post" action="/knowledge/{{ item.id }}/delete" data-confirm="删除这条知识？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
   </div>
   {% endif %}
 </div>

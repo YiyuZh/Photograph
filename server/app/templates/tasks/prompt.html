@@ -7,6 +7,8 @@
 <div class="empty"><h2>先导入分析包</h2><p>Prompt 由分析包里的镜头、色彩和字幕数据生成。</p><a class="btn btn-primary" href="/tasks/{{ task.id }}">{{ icon("upload") }}导入分析包</a></div>
 {% else %}
 <form method="post" action="/tasks/{{ task.id }}/prompt" style="margin-bottom:22px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="knowledge_selection_sent" value="1">
   <div class="spread">
     <label class="row" style="flex:1 1 320px">
       <span class="field-label">模板</span>
@@ -21,6 +23,21 @@
       <button class="btn{{ '' if prompt else ' btn-primary' }}" type="submit" data-busy="生成中…">{{ icon("refresh" if prompt else "file", "icon-sm") }}{{ "重新生成" if prompt else "生成 Prompt" }}</button>
     </div>
   </div>
+  {% if knowledge_choices %}
+  <details class="disclose" style="margin-top:12px">
+    <summary class="small muted">引用知识库（已选 {{ knowledge_choices|selectattr("checked")|list|length }} 条）</summary>
+    <div class="disclose-body kb-picks">
+      {% for entry in knowledge_choices %}
+      <label class="kb-pick">
+        <input type="checkbox" name="knowledge_ids" value="{{ entry.item.id }}"{% if entry.checked %} checked{% endif %}>
+        <span class="kb-pick-title">{{ entry.item.title }}</span>
+        <span class="chip">{{ entry.item.category }}</span>
+        {% for reason in entry.reasons %}<span class="small muted">{{ reason }}</span>{% endfor %}
+      </label>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
 </form>
 
 {% if prompt %}
@@ -40,14 +57,22 @@
 
   <aside class="stack">
     <section class="print">
-      <div class="print-head"><h2>随附图片</h2></div>
+      <div class="print-head"><h2>随附图片</h2><a class="small" href="/tasks/{{ task.id }}">调整圈选</a></div>
       <div class="attach">
         {% for name in prompt.attachments %}
-        {% set seg = pkg.data.segments|selectattr("primary.path", "equalto", name)|first|default(None) if pkg else None %}
-        {% if seg %}
-        <figure class="shot">{{ frame(pkg, seg.primary, seg) }}</figure>
+        {% set matched = frame_lookup.get(name) %}
+        {% if matched and pkg %}
+        {% set seg, kf, slot = matched %}
+        {% set sub = slot if seg.keyframes|length > 1 else None %}
+        <figure class="shot attach-item">
+          {{ frame(pkg, kf, seg, sub_slot=sub) }}
+          <button class="btn btn-sm btn-quiet attach-copy" type="button" data-copy-image="{{ file_url(pkg, name) }}">{{ icon("copy", "icon-sm") }}<span data-label>复制图</span></button>
+        </figure>
         {% elif pkg %}
-        <figure class="shot"><a class="frame" href="{{ file_url(pkg, name) }}" target="_blank" rel="noopener"><img src="{{ file_url(pkg, name) }}" alt="联系表" loading="lazy"><span class="edge"><span>联系表</span></span></a></figure>
+        <figure class="shot attach-item">
+          <a class="frame" href="{{ file_url(pkg, name) }}" target="_blank" rel="noopener"><img src="{{ file_url(pkg, name) }}" alt="联系表" loading="lazy"><span class="edge"><span>联系表</span></span></a>
+          <button class="btn btn-sm btn-quiet attach-copy" type="button" data-copy-image="{{ file_url(pkg, name) }}">{{ icon("copy", "icon-sm") }}<span data-label>复制图</span></button>
+        </figure>
         {% endif %}
         {% endfor %}
       </div>
@@ -75,7 +100,7 @@
         <li>
           <span><span class="v">v{{ item.version }}</span><span class="muted small">{{ item.template_name }} · {{ item.created_at|localtime("%m-%d %H:%M") }}</span></span>
           {% if item.id == prompt.id %}<span class="small mark-tick" title="当前使用"></span>{% else %}
-          <form class="inline" method="post" action="/tasks/{{ task.id }}/prompts/{{ item.id }}/current"><button class="btn btn-sm btn-quiet" type="submit">使用</button></form>{% endif %}
+          <form class="inline" method="post" action="/tasks/{{ task.id }}/prompts/{{ item.id }}/current"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-quiet" type="submit">使用</button></form>{% endif %}
         </li>
         {% endfor %}
       </ul>

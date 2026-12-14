@@ -14,9 +14,9 @@ from app.services.knowledge import ALL_TYPES, CATEGORIES
 from app.services.prompts import TEMPLATE_VARIABLES, TemplateInvalid
 from app.services.settings import get_setting, update_settings
 from app.db import get_db
-from app.web import current_user, flash, redirect, render
+from app.web import current_user, flash, redirect, render, verify_csrf
 
-router = APIRouter(dependencies=[Depends(current_user)])
+router = APIRouter(dependencies=[Depends(current_user), Depends(verify_csrf)])
 
 
 # ---------- 知识库 ----------

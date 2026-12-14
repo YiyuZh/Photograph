@@ -22,7 +22,10 @@ follow_ups:
 
 ## 色彩测量
 {{ color }}
-
+{% if audio %}
+## 声音与踩点
+{{ audio }}
+{% endif %}
 {{ metric_note }}
 
 ## 逐镜头数据

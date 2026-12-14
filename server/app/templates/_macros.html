@@ -6,12 +6,33 @@
 <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="6" fill="#121314" stroke="#3a3d42"/><rect x="7" y="9" width="18" height="14" rx="1.5" fill="#f3f5f8"/><g fill="#e8a33d"><rect x="8" y="4" width="3" height="3" rx=".6"/><rect x="14.5" y="4" width="3" height="3" rx=".6"/><rect x="21" y="4" width="3" height="3" rx=".6"/><rect x="8" y="25" width="3" height="3" rx=".6"/><rect x="14.5" y="25" width="3" height="3" rx=".6"/><rect x="21" y="25" width="3" height="3" rx=".6"/></g><path d="M9 16c4-5 11-5.5 15-1.5" fill="none" stroke="#d7261e" stroke-width="2" stroke-linecap="round"/></svg>
 {%- endmacro %}
 
-{% macro frame(package, keyframe, segment, circled=False, link=True) -%}
+{% macro frame(package, keyframe, segment, circled=False, link=True, sub_slot=None, interactive=False) -%}
 {% set url = file_url(package, keyframe.path) %}
+{% set code = ('%02d-%d'|format(segment.index, sub_slot)) if sub_slot else ('%02d'|format(segment.index)) %}
+{% if interactive %}
+<button type="button" class="frame frame-pick{{ ' mark-circle' if circled }}" data-frame-path="{{ keyframe.path }}" aria-pressed="{{ 'true' if circled else 'false' }}">
+  <img src="{{ url }}" alt="镜头 {{ code }}，{{ segment.start_sec|clock }} 到 {{ segment.end_sec|clock }}" loading="lazy">
+  <span class="edge"><span>{{ code }}</span><span>{{ keyframe.time_sec|clock }}</span></span>
+</button>
+{% else %}
 <{{ 'a' if link else 'div' }} class="frame{{ ' mark-circle' if circled }}"{% if link %} href="{{ url }}" target="_blank" rel="noopener"{% endif %}>
-  <img src="{{ url }}" alt="镜头 {{ segment.index }}，{{ segment.start_sec|clock }} 到 {{ segment.end_sec|clock }}" loading="lazy">
-  <span class="edge"><span>{{ '%02d'|format(segment.index) }}</span><span>{{ keyframe.time_sec|clock }}</span></span>
+  <img src="{{ url }}" alt="镜头 {{ code }}，{{ segment.start_sec|clock }} 到 {{ segment.end_sec|clock }}" loading="lazy">
+  <span class="edge"><span>{{ code }}</span><span>{{ keyframe.time_sec|clock }}</span></span>
 </{{ 'a' if link else 'div' }}>
+{% endif %}
+{%- endmacro %}
+
+{% macro evidence_frames(package, segments, circled=False) -%}
+{% if package and segments %}
+<div class="evidence-strip">
+  {% for seg in segments %}
+  <a class="frame evidence-frame{{ ' mark-circle' if circled }}" href="{{ file_url(package, seg.primary.path) }}" target="_blank" rel="noopener" title="镜头 #{{ '%02d'|format(seg.index) }}（{{ seg.start_sec|clock }}–{{ seg.end_sec|clock }}）">
+    <img src="{{ file_url(package, seg.primary.path) }}" alt="镜头 {{ seg.index }}" loading="lazy">
+    <span class="edge"><span>{{ '%02d'|format(seg.index) }}</span><span>{{ seg.primary.time_sec|clock }}</span></span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
 {%- endmacro %}
 
 {% macro thumb(task) -%}

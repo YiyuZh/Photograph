@@ -6,6 +6,7 @@
   <div class="login">
     <div class="brand">{{ brandmark() }}智摄</div>
     <form class="print" method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ issues_list(error, []) }}
       <input type="hidden" name="next" value="{{ next }}">
       <div class="field">

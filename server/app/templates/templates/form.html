@@ -6,11 +6,12 @@
 <div class="page-head">
   <h1>{{ template.name if template else "新建模板" }}</h1>
   {% if template %}
-  <form class="inline" method="post" action="/templates/{{ template.id }}/delete" data-confirm="删除这个模板？"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
+  <form class="inline" method="post" action="/templates/{{ template.id }}/delete" data-confirm="删除这个模板？"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-danger" type="submit">{{ icon("trash", "icon-sm") }}删除</button></form>
   {% endif %}
 </div>
 <div class="split">
   <form class="print" method="post" action="{{ '/templates/%d'|format(template.id) if template else '/templates/new' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ issues_list(error, []) }}
     <div class="grid-2">
       <div class="field">

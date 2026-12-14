@@ -22,8 +22,21 @@ follow_ups:
 
 ## 色彩测量
 {{ color }}
-
+{% if audio %}
+## 声音与踩点
+{{ audio }}
+{% endif %}
 {{ metric_note }}
+{% if reference %}
+## 对标参考视频：{{ reference.title }}
+{% if reference.tags %}- 风格标签：{{ reference.tags|join("、") }}
+{% endif %}{% if reference.rhythm %}- 参考节奏：{{ reference.rhythm }}
+{% endif %}{% if reference.color %}- 参考色彩：{{ reference.color }}
+{% endif %}{% if reference.audio %}- 参考声音：{{ reference.audio }}
+{% endif %}{% if reference.summary %}- 参考结论：{{ reference.summary }}
+{% endif %}{% if reference.color_style %}- 参考调色：{{ reference.color_style }}
+{% endif %}请对照这支参考视频找出我的视频在节奏、色彩和镜头语言上的主要差距。
+{% endif %}
 
 ## 逐镜头数据
 {% for line in segments %}{{ line }}

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -50,9 +52,36 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
+def ensure_csrf_token(request: Request) -> str:
+    """每个会话持有一枚随机 CSRF 令牌，防止无 Origin/Referer 的跨站 POST。"""
+    if "session" not in request.scope:
+        return ""
+    token = request.session.get("csrf")
+    if not isinstance(token, str) or len(token) < 16:
+        token = secrets.token_urlsafe(32)
+        request.session["csrf"] = token
+    return token
+
+
+async def verify_csrf(request: Request) -> None:
+    """校验非安全方法的会话级 CSRF 令牌（优先读请求头，其次读表单字段）。"""
+    if request.method not in SameOriginMiddleware.UNSAFE or request.url.path.startswith("/api/"):
+        return
+    expected = request.session.get("csrf") if "session" in request.scope else None
+    provided = request.headers.get("x-csrf-token", "").strip()
+    if not provided:
+        content_type = request.headers.get("content-type", "").lower()
+        if "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
+            form = await request.form()
+            raw = form.get("csrf_token", "")
+            provided = raw.strip() if isinstance(raw, str) else ""
+    if not expected or not provided or not hmac.compare_digest(str(expected), provided):
+        raise HTTPException(403, "安全校验失败，请刷新页面后重试")
+
+
 def login_session(request: Request, user: User) -> None:
     request.session.clear()
-    request.session.update({"uid": user.id, "fp": session_fingerprint(user)})
+    request.session.update({"uid": user.id, "fp": session_fingerprint(user), "csrf": secrets.token_urlsafe(32)})
 
 
 def flash(request: Request, message: str, kind: str = "ok") -> None:
@@ -104,10 +133,12 @@ def _markdown(text: str | None) -> Markup:
 
 def _context(request: Request) -> dict[str, Any]:
     messages = request.session.pop("flash", []) if "session" in request.scope else []
+    token = ensure_csrf_token(request)
     return {
         "flashes": messages,
         "path": request.url.path,
         "version": __version__,
+        "csrf_token": token,
     }
 
 
@@ -119,7 +150,19 @@ templates.env.globals["APP_NAME"] = "智摄"
 templates.env.globals["asset"] = _asset
 templates.env.globals["type_labels"] = {kind.value: label for kind, label in TASK_TYPE_LABELS.items()}
 templates.env.globals["status_labels"] = STATUS_LABELS
-for _name in ("brightness_label", "contrast_label", "saturation_label", "warmth_label", "tint_label", "describe_metrics", "video_facts", "transcript_source"):
+for _name in (
+    "brightness_label",
+    "contrast_label",
+    "saturation_label",
+    "warmth_label",
+    "tint_label",
+    "motion_label",
+    "exposure_zones_text",
+    "audio_text",
+    "describe_metrics",
+    "video_facts",
+    "transcript_source",
+):
     templates.env.globals[_name] = getattr(describe, _name)
 templates.env.globals["file_url"] = lambda package, path: f"/tasks/{package.task_id}/files/{package.uuid}/{path}"
 templates.env.globals["STATUS_ACTIONS"] = {

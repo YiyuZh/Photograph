@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{% block title %}智摄{% endblock %} · 智摄</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ asset('app.css') }}">
@@ -25,7 +26,7 @@
     </nav>
     <div class="topbar-actions">
       <a class="btn btn-sm btn-film" href="/tasks/new">{{ icon("plus", "icon-sm") }}新建任务</a>
-      <form method="post" action="/logout" class="inline"><button class="btn btn-sm btn-film-quiet" type="submit" title="退出登录">{{ icon("logout", "icon-sm") }}<span class="visually-hidden">退出登录</span></button></form>
+      <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-film-quiet" type="submit" title="退出登录">{{ icon("logout", "icon-sm") }}<span class="visually-hidden">退出登录</span></button></form>
     </div>
   </div>
 </header>

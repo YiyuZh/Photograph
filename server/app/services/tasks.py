@@ -10,16 +10,41 @@ from sqlalchemy.orm import Session
 from zhishe_contract import TaskType
 
 from app.db import utcnow
-from app.models import Prompt, Result, Task
+from app.models import Package, Prompt, Result, Task
 from app.services import search
 from app.services.knowledge import _clean_tags
 
 
-def create_task(db: Session, title: str, task_type: str, description: str = "") -> Task:
+def _resolve_reference_id(db: Session, task_type: str, reference_task_id: int | None, self_id: int | None = None) -> int | None:
+    if task_type != TaskType.IMPROVE.value or not reference_task_id:
+        return None
+    if self_id is not None and reference_task_id == self_id:
+        return None
+    ref = db.get(Task, reference_task_id)
+    if ref is None or ref.task_type != TaskType.REFERENCE.value:
+        return None
+    return ref.id
+
+
+def list_reference_tasks(db: Session) -> list[Task]:
+    return list(
+        db.scalars(select(Task).where(Task.task_type == TaskType.REFERENCE.value).order_by(Task.updated_at.desc()).limit(50))
+    )
+
+
+def create_task(
+    db: Session,
+    title: str,
+    task_type: str,
+    description: str = "",
+    reference_task_id: int | None = None,
+) -> Task:
     title = title.strip()
     if not title:
         raise ValueError("任务标题不能为空")
-    task = Task(title=title[:200], task_type=TaskType(task_type).value, description=description.strip(), tags=[])
+    kind = TaskType(task_type).value
+    ref_id = _resolve_reference_id(db, kind, reference_task_id)
+    task = Task(title=title[:200], task_type=kind, description=description.strip(), tags=[], reference_task_id=ref_id)
     db.add(task)
     db.flush()
     search.index_task(db, task)
@@ -46,15 +71,65 @@ def touch(db: Session, task: Task) -> None:
     search.index_task(db, task)
 
 
-def update_task(db: Session, task: Task, title: str, description: str, tags: str | list[str]) -> Task:
+def update_task(
+    db: Session,
+    task: Task,
+    title: str,
+    description: str,
+    tags: str | list[str],
+    reference_task_id: int | None = None,
+    update_reference: bool = False,
+) -> Task:
     if not title.strip():
         raise ValueError("任务标题不能为空")
     task.title = title.strip()[:200]
     task.description = description.strip()
     task.tags = _clean_tags(tags)
+    if update_reference:
+        task.reference_task_id = _resolve_reference_id(db, task.task_type, reference_task_id, self_id=task.id)
     touch(db, task)
     db.commit()
     return task
+
+
+def diff_packages(baseline: Package, current: Package) -> list[dict[str, str]]:
+    """对比两个分析包的节奏、色彩、波动、溢出与音频踩点指标。"""
+    a, b = baseline.data, current.data
+    rows: list[dict[str, str]] = []
+
+    def add(label: str, old: float, new: float, unit: str = "", digits: int = 1, signed: bool = False) -> None:
+        delta = round(new - old, digits)
+        fmt = f"{{:{'+' if signed else ''}.{digits}f}}"
+        delta_str = f"{delta:+.{digits}f}{unit}" if abs(delta) >= 10 ** (-digits) else "持平"
+        rows.append(
+            {
+                "label": label,
+                "old": fmt.format(old) + unit,
+                "new": fmt.format(new) + unit,
+                "delta": delta_str,
+                "changed": "yes" if delta_str != "持平" else "no",
+            }
+        )
+
+    add("镜头数", a.rhythm.shot_count, b.rhythm.shot_count, " 个", digits=0)
+    add("平均时长", a.rhythm.average_sec, b.rhythm.average_sec, "s", digits=1)
+    add("切频", a.rhythm.cuts_per_minute, b.rhythm.cuts_per_minute, " 次/分", digits=1)
+    add("整体亮度", a.color.brightness, b.color.brightness, "", digits=1)
+    add("对比度", a.color.contrast, b.color.contrast, "", digits=1)
+    add("饱和度", a.color.saturation, b.color.saturation, "%", digits=1)
+    add("冷暖", a.color.warmth, b.color.warmth, "", digits=1, signed=True)
+    add("亮度波动", a.color.brightness_spread, b.color.brightness_spread, "", digits=1)
+    add("冷暖波动", a.color.warmth_spread, b.color.warmth_spread, "", digits=1)
+    add("最高高光溢出", a.color.highlights_clipped_max, b.color.highlights_clipped_max, "%", digits=1)
+    add("最高暗部死黑", a.color.shadows_clipped_max, b.color.shadows_clipped_max, "%", digits=1)
+    if (
+        a.audio_summary is not None
+        and b.audio_summary is not None
+        and a.audio_summary.beat_alignment is not None
+        and b.audio_summary.beat_alignment is not None
+    ):
+        add("切点踩点率", a.audio_summary.beat_alignment, b.audio_summary.beat_alignment, "%", digits=0)
+    return rows
 
 
 def merge_tags(task: Task, tags: list[str]) -> None:

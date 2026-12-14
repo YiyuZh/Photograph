@@ -5,6 +5,7 @@
 {% block content %}
 <div class="page-head"><h1>{{ "编辑条目" if item else "新建条目" }}</h1></div>
 <form class="print" method="post" action="{{ '/knowledge/%d/edit'|format(item.id) if item else '/knowledge/new' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ issues_list(error, []) }}
   {% if task_id %}<input type="hidden" name="task_id" value="{{ task_id }}">{% endif %}
   <div class="field">

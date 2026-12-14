@@ -101,6 +101,7 @@
       "preprocessor/src/zhishe_preprocessor/probe.py",
       "preprocessor/src/zhishe_preprocessor/scenes.py",
       "preprocessor/src/zhishe_preprocessor/frames.py",
+      "preprocessor/src/zhishe_preprocessor/audio.py",
       "preprocessor/src/zhishe_preprocessor/contact_sheet.py",
       "preprocessor/src/zhishe_preprocessor/transcript.py",
       "preprocessor/src/zhishe_preprocessor/upload.py"
@@ -144,7 +145,8 @@
     "migrations": [
       "server/alembic.ini",
       "server/migrations/env.py",
-      "server/migrations/versions/0001_initial_schema.py"
+      "server/migrations/versions/0001_initial_schema.py",
+      "server/migrations/versions/0002_workflow_enhancements.py"
     ],
     "templates": [
       "server/app/templates/base.html",
@@ -208,11 +210,11 @@
     "server/.env"
   ],
   "last_known_verification": {
-    "pytest_total": "47 passed (contract 11, preprocessor 11, server 25)",
+    "pytest_total": "58 passed (contract 12, preprocessor 16, server 30)",
     "compileall": "passed",
-    "impeccable_finish_review": "ship (all 8 fixes resolved)",
-    "impeccable_detect": "0 findings",
-    "note": "refactor/v2 合并 main 并准备推送部署"
+    "browser_qa": "passed (1280/640/375 viewports, 0 console/network errors)",
+    "impeccable_detect": "0 non-advisory findings",
+    "note": "v2.1 深度闭环重构已通过测试与视觉实测，推送 main 并部署至 photo.zenithy.art"
   },
   "key_notes": [
     "契约由 contract/ 统一维护（zhishe-package/2），两端共用同一套 Pydantic 校验",

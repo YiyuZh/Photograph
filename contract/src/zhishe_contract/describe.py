@@ -2,12 +2,28 @@
 
 from __future__ import annotations
 
-from zhishe_contract.models import AnalysisPackage, ColorSummary, FrameMetrics, Rhythm, VideoInfo
+from zhishe_contract.models import (
+    AnalysisPackage,
+    AudioSummary,
+    ColorSummary,
+    ExposureZones,
+    FrameMetrics,
+    MotionInfo,
+    Rhythm,
+    VideoInfo,
+)
 
 TRANSFER_LABELS = {
     "arib-std-b67": "HLG（HDR）",
     "smpte2084": "PQ（HDR10/杜比视界）",
     "bt709": "BT.709（SDR）",
+}
+
+MOTION_LABELS = {
+    "static": "静止机位",
+    "gentle": "缓慢运镜",
+    "moderate": "中等运动",
+    "dynamic": "快速运动/手持波动",
 }
 
 
@@ -68,6 +84,34 @@ def tint_label(value: float) -> str:
     return "中性"
 
 
+def motion_label(motion: MotionInfo | None) -> str:
+    if motion is None:
+        return ""
+    return MOTION_LABELS.get(motion.level, motion.level)
+
+
+def exposure_zones_text(zones: ExposureZones | None) -> str:
+    if zones is None:
+        return ""
+    return f"暗部 {zones.shadows:.0f}% / 中间调 {zones.midtones:.0f}% / 高光 {zones.highlights:.0f}%"
+
+
+def audio_text(audio: AudioSummary | None, shot_count: int | None = None) -> str:
+    if audio is None:
+        return ""
+    parts = [
+        f"平均响度 {audio.rms_dbfs:.1f} dBFS",
+        f"峰值 {audio.peak_dbfs:.1f} dBFS",
+        f"静音占比 {audio.silence_ratio:.0f}%",
+        f"检出重拍 {audio.beat_count} 处",
+    ]
+    if audio.beat_alignment is not None:
+        cuts = max((shot_count or 0) - 1, audio.cuts_on_beat)
+        ratio = f"（{audio.cuts_on_beat}/{cuts} 个切点）" if cuts > 0 else ""
+        parts.append(f"切点踩点率 {audio.beat_alignment:.0f}%{ratio}")
+    return "，".join(parts) + "。"
+
+
 def describe_metrics(metrics: FrameMetrics) -> str:
     parts = [
         f"亮度 {metrics.brightness:.0f}（{brightness_label(metrics.brightness)}）",
@@ -76,6 +120,9 @@ def describe_metrics(metrics: FrameMetrics) -> str:
         f"冷暖 {metrics.warmth:+.1f}（{warmth_label(metrics.warmth)}）",
         f"绿/品 {metrics.tint:+.1f}（{tint_label(metrics.tint)}）",
     ]
+    if metrics.exposure_zones is not None:
+        z = metrics.exposure_zones
+        parts.append(f"三区 暗{z.shadows:.0f}%/中{z.midtones:.0f}%/亮{z.highlights:.0f}%")
     if metrics.highlights_clipped >= 1:
         parts.append(f"高光溢出 {metrics.highlights_clipped:.1f}%")
     if metrics.shadows_clipped >= 3:
@@ -130,17 +177,24 @@ def color_text(color: ColorSummary) -> str:
 
 
 METRIC_NOTE = (
-    "指标说明：亮度/对比基于 CIELAB L*（0-100），饱和为 HSV 平均饱和度，"
-    "冷暖为 b* 均值（正值偏暖），绿/品为 a* 均值（正值偏洋红）。这些是测量值，风格判断以画面为准。"
+    "指标说明：亮度/对比基于 CIELAB L*（0-100），三区曝光为暗部(<30)/中间调(30-70)/高光(>70)像素占比，"
+    "饱和为 HSV 平均饱和度，冷暖为 b* 均值（正值偏暖），绿/品为 a* 均值（正值偏洋红），"
+    "运镜幅度基于光流估算。这些是客观测量值，风格判断以画面为准。"
 )
 
 
 def segment_lines(package: AnalysisPackage, limit: int | None = None) -> list[str]:
     lines = []
     for segment in package.segments[:limit]:
+        extras = []
+        if segment.motion is not None:
+            extras.append(f"运镜：{motion_label(segment.motion)}（幅度 {segment.motion.magnitude:.2f}）")
+        if len(segment.keyframes) > 1:
+            extras.append(f"含 {len(segment.keyframes)} 张关键帧")
+        suffix = (" · " + " · ".join(extras)) if extras else ""
         lines.append(
-            f"- 镜头 {segment.index}（{fmt_time(segment.start_sec)}-{fmt_time(segment.end_sec)}，"
-            f"{segment.duration_sec:.1f}s）：{describe_metrics(segment.primary.metrics)}"
+            f"- 镜头 #{segment.index:02d}（{fmt_time(segment.start_sec)}-{fmt_time(segment.end_sec)}，"
+            f"{segment.duration_sec:.1f}s）：{describe_metrics(segment.primary.metrics)}{suffix}"
         )
     if limit is not None and len(package.segments) > limit:
         lines.append(f"- 其余 {len(package.segments) - limit} 个镜头见 package.json")
@@ -171,8 +225,13 @@ def render_summary(package: AnalysisPackage, transcript_text: str | None = None)
         rhythm_text(package.rhythm),
         "",
         "## 画面色彩",
-        color_text(package.color),
+        color_text(package.color) + ("（HDR 已转 SDR 色调映射）" if package.hdr_tone_mapped else ""),
         "",
+        *(
+            ["## 声音与踩点", audio_text(package.audio_summary, package.rhythm.shot_count), ""]
+            if package.audio_summary is not None
+            else []
+        ),
         METRIC_NOTE,
         "",
         "## 镜头列表",
